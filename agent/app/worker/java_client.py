@@ -12,12 +12,12 @@ INTERNAL_TOKEN_HEADER = "X-Internal-Token"
 
 
 class ResultSubmitConfigurationError(Exception):
-    """The result submission is missing its required internal token.
+    """A Java service callback is missing its required internal token.
 
     Raised before any request is sent: a worker without the token must
-    fail safely instead of delivering an unauthenticated result, and the
-    caller's existing failure path treats it like any other submission
-    failure.
+    fail safely instead of delivering an unauthenticated callback, and
+    the caller's existing failure path treats it like any other
+    submission failure.
     """
 
 
@@ -33,9 +33,14 @@ class JavaServiceClient:
         self.submit_timeout = submit_timeout
 
     def mark_running(self, task_id: int) -> None:
+        token = self._require_internal_token(task_id)
         url = f"{self.base_url}/api/tasks/{task_id}/running"
         try:
-            resp = httpx.post(url, timeout=10)
+            resp = httpx.post(
+                url,
+                headers={INTERNAL_TOKEN_HEADER: token},
+                timeout=10,
+            )
             resp.raise_for_status()
             logger.info("Marked task %d as RUNNING", task_id)
         except Exception as e:
@@ -43,9 +48,14 @@ class JavaServiceClient:
             raise
 
     def mark_completed(self, task_id: int) -> None:
+        token = self._require_internal_token(task_id)
         url = f"{self.base_url}/api/tasks/{task_id}/complete"
         try:
-            resp = httpx.post(url, timeout=10)
+            resp = httpx.post(
+                url,
+                headers={INTERNAL_TOKEN_HEADER: token},
+                timeout=10,
+            )
             resp.raise_for_status()
             logger.info("Marked task %d as COMPLETED", task_id)
         except Exception as e:
@@ -62,7 +72,9 @@ class JavaServiceClient:
         stored) or a ``{"status_code": 409, "conflict": True}`` marker
         when an existing, different result is kept. Every other outcome
         raises so the caller's bounded retry chain decides the next
-        step. The result's ``report`` field is deliberately not sent.
+        step. The result's ``report`` field and the in-memory
+        ``rule_execution_context`` are deliberately not sent; only the
+        final, schema-validated ``rule_execution`` is delivered.
         """
         token = self._require_internal_token(task_id)
         url = f"{self.base_url}/api/tasks/{task_id}/result"
@@ -74,6 +86,12 @@ class JavaServiceClient:
                 for finding in result.findings
             ],
         }
+        if result.rule_execution is not None:
+            # Serialization failures must propagate: never silently drop an
+            # execution result that the receipt path will require.
+            payload["rule_execution"] = result.rule_execution.model_dump(
+                mode="json"
+            )
         try:
             resp = httpx.post(
                 url,
@@ -124,7 +142,7 @@ class JavaServiceClient:
         token = self.internal_token or ""
         if not token.strip():
             logger.error(
-                "Refusing to submit review result for task %d: internal "
+                "Refusing to call the Java service for task %d: internal "
                 "token is not configured",
                 task_id,
             )
@@ -134,11 +152,13 @@ class JavaServiceClient:
         return token
 
     def report_failure(self, task_id: int, error_message: str) -> dict:
+        token = self._require_internal_token(task_id)
         url = f"{self.base_url}/api/tasks/{task_id}/failure"
         try:
             resp = httpx.post(
                 url,
                 json={"errorMessage": error_message},
+                headers={INTERNAL_TOKEN_HEADER: token},
                 timeout=10,
             )
             resp.raise_for_status()

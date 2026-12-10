@@ -1,0 +1,102 @@
+{
+  "case_id": "custom-python-007",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/find.py",
+    "code": "import sqlite3\n\n\ndef find(connection: sqlite3.Connection, name: str) -> list:\n    cursor = connection.cursor()\n    cursor.execute(f\"SELECT * FROM users WHERE name = '{name}'\")\n    try:\n        return cursor.fetchall()\n    except Exception:\n        pass\n    return []\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-SEC-SQL-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid SQL injection",
+      "description": "User input is concatenated into SQL.",
+      "instruction": "Flag SQL text built by concatenating untrusted input.",
+      "pattern": null,
+      "references": [
+        "CWE-89"
+      ]
+    },
+    {
+      "rule_key": "CS-PY-QUAL-EXC-001",
+      "rule_version": 1,
+      "category": "QUALITY",
+      "severity": "LOW",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Do not swallow exceptions",
+      "description": "Empty except blocks hide failures.",
+      "instruction": "Flag except blocks that only pass.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "confidence": 0.9,
+      "rule_id": "CS-PY-SEC-SQL-001",
+      "title": "Avoid SQL injection",
+      "file_path": "src/main/python/demo/find.py",
+      "start_line": 6,
+      "end_line": 6,
+      "description": "User input is concatenated into SQL.",
+      "reason": "Flag SQL text built by concatenating untrusted input.",
+      "suggestion": "Follow the rule guidance.",
+      "references": [
+        "CWE-89"
+      ]
+    },
+    {
+      "category": "QUALITY",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "rule_id": "CS-PY-QUAL-EXC-001",
+      "title": "Do not swallow exceptions",
+      "file_path": "src/main/python/demo/find.py",
+      "start_line": 9,
+      "end_line": 10,
+      "description": "Empty except blocks hide failures.",
+      "reason": "Flag except blocks that only pass.",
+      "suggestion": "Follow the rule guidance.",
+      "references": []
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-PY-SEC-SQL-001",
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "file_path": "src/main/python/demo/find.py",
+      "start_line": 6,
+      "end_line": 6,
+      "description": "SQL built with an f-string"
+    },
+    {
+      "rule_id": "CS-PY-QUAL-EXC-001",
+      "category": "QUALITY",
+      "severity": "LOW",
+      "file_path": "src/main/python/demo/find.py",
+      "start_line": 9,
+      "end_line": 10,
+      "description": "Swallowed exception"
+    }
+  ],
+  "negative": false,
+  "notes": "Two rules on different lines of the same file."
+}

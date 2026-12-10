@@ -24,11 +24,12 @@ This module encodes no quality threshold and makes no claim about which
 reviewer implementation is better; it only computes the numbers.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from pydantic import BaseModel
 
-from app.evaluation.models import EvalCase
+from app.evaluation.models import EvalCase, ExpectedFinding
 from app.schemas.report import AnalysisFinding
 from app.schemas.review import Category, ReviewFinding, Severity
 
@@ -79,6 +80,8 @@ class CaseMatch(BaseModel):
     false_positives: int = 0
     false_negatives: int = 0
     rule_matches: int = 0
+    #: Informational only; severity is not part of the match definition.
+    severity_matches: int = 0
 
     @property
     def rule_match_applicable(self) -> int:
@@ -108,14 +111,22 @@ def ranges_intersect(
     return start_a <= end_b and start_b <= end_a
 
 
-def evaluate_case(
-    case: EvalCase, predicted: list[PredictedFinding]
+def match_findings(
+    expected_findings: Sequence[ExpectedFinding],
+    predicted: Sequence[PredictedFinding],
+    case_id: str = "",
 ) -> CaseMatch:
-    """Match one case against the predicted findings, one-to-one."""
+    """Match one expected list against predictions, one-to-one.
+
+    The definition is unchanged from Phase 8.8: category, file path and
+    inclusive line-range intersection. Rule and severity agreement are
+    counted separately so they never change TP/FP/FN.
+    """
     used = [False] * len(predicted)
     true_positives = 0
     rule_matches = 0
-    for expected in case.expected_findings:
+    severity_matches = 0
+    for expected in expected_findings:
         match_index = None
         for index, candidate in enumerate(predicted):
             if used[index]:
@@ -137,21 +148,96 @@ def evaluate_case(
             continue
         used[match_index] = True
         true_positives += 1
+        matched = predicted[match_index]
         if (
-            predicted[match_index].rule_id.strip().lower()
+            matched.rule_id.strip().lower()
             == expected.rule_id.strip().lower()
         ):
             rule_matches += 1
+        if matched.severity is expected.severity:
+            severity_matches += 1
 
-    false_negatives = len(case.expected_findings) - true_positives
+    false_negatives = len(expected_findings) - true_positives
     false_positives = sum(1 for flagged in used if not flagged)
     return CaseMatch(
-        case_id=case.case_id,
+        case_id=case_id,
         true_positives=true_positives,
         false_positives=false_positives,
         false_negatives=false_negatives,
         rule_matches=rule_matches,
+        severity_matches=severity_matches,
     )
+
+
+def evaluate_case(
+    case: EvalCase, predicted: list[PredictedFinding]
+) -> CaseMatch:
+    """Match one case against the predicted findings, one-to-one."""
+    return match_findings(
+        case.expected_findings, predicted, case_id=case.case_id
+    )
+
+
+def line_localization_counts(
+    expected_findings: Sequence[ExpectedFinding],
+    predicted: Sequence[PredictedFinding],
+) -> tuple[int, int]:
+    """Return (identity matches, identity matches with intersecting lines).
+
+    "Identity" means the prediction names the expected rule (case
+    insensitive), category and file, while lines are ignored. This makes
+    line localization measurable independently of the P/R match: a
+    correctly attributed finding on the wrong line is an identity match
+    that misses localization. One-to-one in expectation order.
+    """
+    used = [False] * len(predicted)
+    identity_matches = 0
+    localized = 0
+    for expected in expected_findings:
+        for index, candidate in enumerate(predicted):
+            if used[index]:
+                continue
+            if candidate.category is not expected.category:
+                continue
+            if candidate.file_path != expected.file_path:
+                continue
+            if (
+                candidate.rule_id.strip().lower()
+                != expected.rule_id.strip().lower()
+            ):
+                continue
+            used[index] = True
+            identity_matches += 1
+            if ranges_intersect(
+                candidate.start_line,
+                candidate.end_line,
+                expected.start_line,
+                expected.end_line,
+            ):
+                localized += 1
+            break
+    return identity_matches, localized
+
+
+def duplicate_finding_count(
+    predicted: Sequence[PredictedFinding],
+) -> int:
+    """Count repeated findings by (category, rule, file, line span)."""
+    seen: set[tuple[Category, str, str, int, int]] = set()
+    duplicates = 0
+    for finding in predicted:
+        key = (
+            finding.category,
+            finding.rule_id.strip().lower(),
+            finding.file_path,
+            finding.start_line,
+            finding.end_line,
+        )
+        if key in seen:
+            duplicates += 1
+        else:
+            seen.add(key)
+    return duplicates
 
 
 def aggregate_metrics(matches: list[CaseMatch]) -> EvalMetrics:

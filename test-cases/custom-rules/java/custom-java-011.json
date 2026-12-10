@@ -1,0 +1,44 @@
+{
+  "case_id": "custom-java-011",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/Template.java",
+    "code": "package demo;\n\nclass Template {\n    String render(String input) {\n        return \"<p>\" + input + \"</p>\";\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-XSS-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid reflected XSS",
+      "description": "Untrusted input is written into HTML.",
+      "instruction": "Flag HTML built from request data without escaping.",
+      "pattern": null,
+      "references": [
+        "CWE-79"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [
+    {
+      "rule_id": "CS-SEC-XSS-001",
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "file_path": "src/main/java/demo/Template.java",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "Unescaped HTML output"
+    }
+  ],
+  "negative": false,
+  "notes": "Fixed output misses the finding: FN."
+}

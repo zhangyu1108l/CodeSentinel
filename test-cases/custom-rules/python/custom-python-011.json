@@ -1,0 +1,44 @@
+{
+  "case_id": "custom-python-011",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/render.py",
+    "code": "def render(name: str) -> str:\n    return f\"<div>Hello {name}</div>\"\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-SEC-XSS-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid reflected XSS",
+      "description": "Untrusted input is written into HTML.",
+      "instruction": "Flag HTML built from request data without escaping.",
+      "pattern": null,
+      "references": [
+        "CWE-79"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [
+    {
+      "rule_id": "CS-PY-SEC-XSS-001",
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "file_path": "src/main/python/demo/render.py",
+      "start_line": 2,
+      "end_line": 2,
+      "description": "Unescaped HTML output"
+    }
+  ],
+  "negative": false,
+  "notes": "Fixed output misses the finding: FN."
+}

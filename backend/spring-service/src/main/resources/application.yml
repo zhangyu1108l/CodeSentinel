@@ -36,10 +36,28 @@ review:
     include-content-extensions:
       - java
       - py
+    internal-token: ${REVIEW_CONTEXT_INTERNAL_TOKEN:}
   result:
     internal-token: ${REVIEW_RESULT_INTERNAL_TOKEN:}
   history:
     internal-token: ${REVIEW_HISTORY_INTERNAL_TOKEN:}
+  rules:
+    enabled: ${REVIEW_RULES_ENABLED:false}
+    internal-token: ${REVIEW_RULES_INTERNAL_TOKEN:}
+    max-rules: ${REVIEW_RULES_MAX_RULES:50}
+    max-instruction-chars: ${REVIEW_RULES_MAX_INSTRUCTION_CHARS:500}
+    max-description-chars: ${REVIEW_RULES_MAX_DESCRIPTION_CHARS:2000}
+    max-title-chars: ${REVIEW_RULES_MAX_TITLE_CHARS:200}
+    max-total-chars: ${REVIEW_RULES_MAX_TOTAL_CHARS:8000}
+    max-path-globs: ${REVIEW_RULES_MAX_PATH_GLOBS:10}
+    max-set-items: ${REVIEW_RULES_MAX_SET_ITEMS:100}
+    resolution-policy-version: ${REVIEW_RULES_RESOLUTION_POLICY_VERSION:1}
+  outbox:
+    enabled: ${REVIEW_TASK_OUTBOX_ENABLED:true}
+    relay-interval-ms: ${REVIEW_TASK_OUTBOX_RELAY_INTERVAL_MS:1000}
+    batch-size: ${REVIEW_TASK_OUTBOX_BATCH_SIZE:20}
+    max-attempts-alert: ${REVIEW_TASK_OUTBOX_MAX_ATTEMPTS_ALERT:10}
+    claim-timeout-ms: ${REVIEW_TASK_OUTBOX_CLAIM_TIMEOUT_MS:60000}
 
 github:
   app:

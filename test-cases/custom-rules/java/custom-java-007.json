@@ -1,0 +1,57 @@
+{
+  "case_id": "custom-java-007",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/Loader.java",
+    "code": "package demo;\n\nclass Loader {\n    void load() {\n        try {\n            read();\n        } catch (Exception ignored) {\n        }\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-QUAL-EXC-001",
+      "rule_version": 1,
+      "category": "QUALITY",
+      "severity": "MEDIUM",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Do not swallow exceptions",
+      "description": "Empty catch blocks hide failures.",
+      "instruction": "Flag catch blocks that neither log nor rethrow.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "QUALITY",
+      "severity": "MEDIUM",
+      "confidence": 0.9,
+      "rule_id": "CS-QUAL-EXC-001",
+      "title": "Do not swallow exceptions",
+      "file_path": "src/main/java/demo/Loader.java",
+      "start_line": 7,
+      "end_line": 8,
+      "description": "Empty catch blocks hide failures.",
+      "reason": "Flag catch blocks that neither log nor rethrow.",
+      "suggestion": "Follow the rule guidance.",
+      "references": []
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-QUAL-EXC-001",
+      "category": "QUALITY",
+      "severity": "MEDIUM",
+      "file_path": "src/main/java/demo/Loader.java",
+      "start_line": 7,
+      "end_line": 8,
+      "description": "Swallowed exception"
+    }
+  ],
+  "negative": false,
+  "notes": ""
+}

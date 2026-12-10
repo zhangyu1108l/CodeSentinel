@@ -1,0 +1,34 @@
+{
+  "case_id": "custom-java-014",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/SafeDownload.java",
+    "code": "package demo;\n\nimport java.nio.file.Path;\n\nclass SafeDownload {\n    Path resolve(Path base, String name) {\n        Path candidate = base.resolve(name).normalize();\n        if (!candidate.startsWith(base)) {\n            throw new IllegalArgumentException(\"outside base\");\n        }\n        return candidate;\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-PATH-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid path traversal",
+      "description": "Untrusted names are resolved without check.",
+      "instruction": "Flag filesystem paths built from untrusted names.",
+      "pattern": null,
+      "references": [
+        "CWE-22"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Path stays under the base directory: safe lookalike."
+}

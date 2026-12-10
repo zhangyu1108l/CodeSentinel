@@ -44,7 +44,12 @@ from app.context.context_size_controller import (
 from app.context.pr_context_client import PrContextClient
 from app.llm.llm_service import LLMService
 from app.prompts.review import build_messages
+from app.rules.attribution import attribute_findings
+from app.rules.executor import RuleExecutionContext, execute_rules
+from app.rules.gate import evaluate_rules_gate
+from app.rules.result_builder import build_from_execution_context
 from app.schemas.code_context import CodeContext, ContextBudget
+from app.schemas.pr_context import PrContext
 from app.schemas.review import ReviewTaskRequest, ReviewTaskResult
 from app.schemas.static_analysis import (
     StaticAnalysisFinding,
@@ -136,7 +141,19 @@ class ReviewService:
 
         if budget is None:
             budget = RequestBudget(self._request_budget_seconds)
-        context, context_report = await self._load_context(request, budget)
+        context, context_report, pr_context = await self._load_context(
+            request, budget
+        )
+
+        # Phase 12.5-B: the frozen snapshot is always read through the
+        # hardened Phase 12.4 gate. Nothing here re-resolves current rules.
+        gate = evaluate_rules_gate(
+            pr_context.rulesEnabled if pr_context is not None else False,
+            pr_context.rules if pr_context is not None else None,
+            task_id=request.task_id,
+            repository=request.repository,
+        )
+        rule_context = execute_rules(gate, context)
 
         static_findings: list[StaticAnalysisFinding] = []
         static_report: dict | None = None
@@ -150,6 +167,7 @@ class ReviewService:
             context=context,
             context_report=context_report,
             static_findings=static_findings,
+            rules_block=rule_context.rendered_rules,
         )
         logger.debug(
             "Review prompt built for task %d: messages=%d, chars=%d",
@@ -184,11 +202,29 @@ class ReviewService:
                 ) from error
             raise
 
+        # Phase 12.5-C: the model is untrusted. Source, version and severity
+        # are derived from the frozen snapshot; the finding list is filtered
+        # by the snapshot guard before any count or payload is built.
+        attribution = attribute_findings(findings, gate, context)
+        findings = [
+            decision.finding
+            for decision in attribution.accepted
+            if decision.finding is not None
+        ]
+        rule_execution_payload = None
+        if not gate.is_not_applicable:
+            rule_execution_payload = build_from_execution_context(
+                gate,
+                rule_context,
+                attribution.custom_counts,
+            ).payload
+
         context_degraded = context_report["degraded"]
         static_degraded = bool(
             static_report is not None and static_report.get("degraded")
         )
-        degraded = context_degraded or static_degraded
+        rule_degraded = rule_context.degraded
+        degraded = context_degraded or static_degraded or rule_degraded
         if context_degraded and static_degraded:
             summary = (
                 "Review degraded for "
@@ -213,6 +249,13 @@ class ReviewService:
                 f"{request.repository}#{request.pr_number}."
             )
 
+        if rule_degraded and not (context_degraded or static_degraded):
+            summary += (
+                " Custom rules: "
+                + (rule_context.failure_reason or "degraded snapshot")
+                + "."
+            )
+
         report = {
             "summary": summary,
             "total_findings": len(findings),
@@ -220,12 +263,25 @@ class ReviewService:
         }
         if static_report is not None:
             report["static_analysis"] = static_report
+        if not gate.is_not_applicable:
+            # Counts only: rule text is never echoed into a report.
+            report["rules"] = {
+                "status": gate.status.value if gate.status is not None else None,
+                "checked": rule_context.checked_count,
+                "skipped": rule_context.skipped_count,
+                "failed": rule_context.failed_count,
+                "budget_excluded": len(rule_context.budget_exclusions),
+                "degraded": rule_degraded,
+                "reason": rule_context.failure_reason,
+            }
 
         result = ReviewTaskResult(
             task_id=request.task_id,
             status=STATUS_DEGRADED if degraded else STATUS_COMPLETED,
             report=report,
             findings=findings,
+            rule_execution_context=rule_context,
+            rule_execution=rule_execution_payload,
         )
 
         logger.info(
@@ -240,11 +296,12 @@ class ReviewService:
 
     async def _load_context(
         self, request: ReviewTaskRequest, budget: RequestBudget
-    ) -> tuple[CodeContext | None, dict]:
+    ) -> tuple[CodeContext | None, dict, PrContext | None]:
         """Fetch, assemble and budget the PR context, or degrade.
 
-        Returns the assembled CodeContext (or None when unavailable) and
-        the report status dict. Every failure inside this boundary
+        Returns the assembled CodeContext (or None when unavailable), the
+        report status dict and the raw PrContext (which carries the frozen
+        rule snapshot). Every failure inside this boundary
         degrades the review instead of raising: a context problem must not
         enter the Phase 4 retry chain, because retrying cannot repair a
         404, a contract mismatch or a network error. The reason is logged
@@ -261,7 +318,7 @@ class ReviewService:
                 "available": False,
                 "degraded": False,
                 "reason": REASON_NOT_CONFIGURED,
-            }
+            }, None
         if budget.expired():
             logger.warning(
                 "PR context skipped for task %d: request budget exhausted",
@@ -271,7 +328,7 @@ class ReviewService:
                 "available": False,
                 "degraded": True,
                 "reason": REASON_BUDGET_EXHAUSTED,
-            }
+            }, None
 
         try:
             async with asyncio.timeout(
@@ -307,7 +364,7 @@ class ReviewService:
                 "available": False,
                 "degraded": True,
                 "reason": reason,
-            }
+            }, None
 
         logger.info(
             "PR context ready for task %d: files=%d, withContent=%d, "
@@ -318,7 +375,7 @@ class ReviewService:
             summary["estimated_tokens"],
             summary["truncated"],
         )
-        return context, summary
+        return context, summary, pr_context
 
     async def _run_static_analysis(
         self,

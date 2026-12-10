@@ -51,6 +51,22 @@ class TestReviewBudgetAgainstWorkerTimeout:
         assert settings.REVIEW_TOTAL_BUDGET == 108
 
 
+class TestJavaServiceInternalToken:
+    """The Java PrContext endpoint is fail-closed (Phase 12.2)."""
+
+    def test_missing_token_is_rejected(self):
+        with pytest.raises(ValidationError, match="JAVA_SERVICE_INTERNAL_TOKEN"):
+            Settings(JAVA_SERVICE_INTERNAL_TOKEN="")
+
+    def test_blank_token_is_rejected(self):
+        with pytest.raises(ValidationError, match="JAVA_SERVICE_INTERNAL_TOKEN"):
+            Settings(JAVA_SERVICE_INTERNAL_TOKEN="   ")
+
+    def test_configured_token_is_accepted(self):
+        settings = Settings(JAVA_SERVICE_INTERNAL_TOKEN="synthetic-token")
+        assert settings.JAVA_SERVICE_INTERNAL_TOKEN == "synthetic-token"
+
+
 class TestValidationErrorsHideInputs:
     """Failure messages stay locatable without echoing the inputs."""
 

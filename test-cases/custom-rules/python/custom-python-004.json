@@ -1,0 +1,57 @@
+{
+  "case_id": "custom-python-004",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/defaults.py",
+    "code": "def append_item(item, items=[]):\n    items.append(item)\n    return items\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-BUG-MUTABLE-001",
+      "rule_version": 1,
+      "category": "BUG",
+      "severity": "MEDIUM",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "No mutable default arguments",
+      "description": "Defaults are evaluated once.",
+      "instruction": "Flag mutable list/dict/set defaults.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "BUG",
+      "severity": "MEDIUM",
+      "confidence": 0.9,
+      "rule_id": "CS-PY-BUG-MUTABLE-001",
+      "title": "No mutable default arguments",
+      "file_path": "src/main/python/demo/defaults.py",
+      "start_line": 1,
+      "end_line": 1,
+      "description": "Defaults are evaluated once.",
+      "reason": "Flag mutable list/dict/set defaults.",
+      "suggestion": "Follow the rule guidance.",
+      "references": []
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-PY-BUG-MUTABLE-001",
+      "category": "BUG",
+      "severity": "MEDIUM",
+      "file_path": "src/main/python/demo/defaults.py",
+      "start_line": 1,
+      "end_line": 1,
+      "description": "Mutable default argument"
+    }
+  ],
+  "negative": false,
+  "notes": ""
+}

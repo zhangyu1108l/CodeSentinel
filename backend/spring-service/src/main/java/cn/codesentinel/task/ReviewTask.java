@@ -43,6 +43,13 @@ public class ReviewTask {
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 
+    /**
+     * REV 3.2 D4: rules state frozen at task creation. Immutable after
+     * insert; later global switch changes must not alter this task.
+     */
+    @Column(name = "rules_enabled_at_creation", nullable = false)
+    private boolean rulesEnabledAtCreation;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -115,6 +122,14 @@ public class ReviewTask {
 
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    public boolean isRulesEnabledAtCreation() {
+        return rulesEnabledAtCreation;
+    }
+
+    public void freezeRulesEnabledAtCreation(boolean enabled) {
+        this.rulesEnabledAtCreation = enabled;
     }
 
     public LocalDateTime getCreatedAt() {

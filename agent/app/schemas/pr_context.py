@@ -14,6 +14,8 @@ and must not be confused with an unavailable one.
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.rules.models import RulePayload
+
 
 class PrContextFile(BaseModel):
     """One changed file of a pull request context."""
@@ -52,3 +54,7 @@ class PrContext(BaseModel):
     baseRef: str | None = None
     headRef: str | None = None
     files: list[PrContextFile] = Field(default_factory=list)
+    # Phase 12.4-A1: additive rule snapshot fields.  Older Java responses
+    # do not carry them; defaults keep the historical payload compatible.
+    rulesEnabled: bool = False
+    rules: RulePayload | None = None

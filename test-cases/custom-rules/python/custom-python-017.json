@@ -1,0 +1,32 @@
+{
+  "case_id": "custom-python-017",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/path_conflict.py",
+    "code": "def run() -> str:\n    return \"ok\"\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-JAVA-PATH-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Java-path-only rule",
+      "description": "This rule only applies below src/main/java.",
+      "instruction": "Flag Java path patterns.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Path glob does not match; execution must be SKIPPED."
+}

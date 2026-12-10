@@ -63,6 +63,21 @@ public class ReviewReport {
     @Column(name = "published_at")
     private LocalDateTime publishedAt;
 
+    @Column(name = "rule_snapshot_id")
+    private Long ruleSnapshotId;
+
+    @Column(name = "rule_execution_status", length = 20)
+    private String ruleExecutionStatus;
+
+    @Column(name = "rules_checked_count", nullable = false)
+    private int rulesCheckedCount;
+
+    @Column(name = "rules_failed_count", nullable = false)
+    private int rulesFailedCount;
+
+    @Column(name = "rules_excluded_count", nullable = false)
+    private int rulesExcludedCount;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -84,6 +99,24 @@ public class ReviewReport {
         this.publishedCommentCount = publishedCommentCount;
         this.summaryCommentId = summaryCommentId;
         this.publishedAt = publishedAt;
+        this.rulesCheckedCount = 0;
+        this.rulesFailedCount = 0;
+        this.rulesExcludedCount = 0;
+    }
+
+    public ReviewReport(Long taskId, String commitSha, String aiStatus,
+                        PublishStatus publishStatus, int findingCount,
+                        int publishedCommentCount, Long summaryCommentId,
+                        LocalDateTime publishedAt, Long ruleSnapshotId,
+                        String ruleExecutionStatus, int rulesCheckedCount,
+                        int rulesFailedCount, int rulesExcludedCount) {
+        this(taskId, commitSha, aiStatus, publishStatus, findingCount,
+                publishedCommentCount, summaryCommentId, publishedAt);
+        this.ruleSnapshotId = ruleSnapshotId;
+        this.ruleExecutionStatus = ruleExecutionStatus;
+        this.rulesCheckedCount = rulesCheckedCount;
+        this.rulesFailedCount = rulesFailedCount;
+        this.rulesExcludedCount = rulesExcludedCount;
     }
 
     /**
@@ -116,6 +149,27 @@ public class ReviewReport {
         if (publishedAt != null) {
             this.publishedAt = publishedAt;
         }
+    }
+
+    /**
+     * Descriptive rule execution summary (Phase 12.2). The counters are
+     * not part of the Phase 10 409 integrity contract.
+     */
+    public void applyRuleSummary(Long ruleSnapshotId,
+                                 String ruleExecutionStatus,
+                                 int rulesCheckedCount,
+                                 int rulesFailedCount,
+                                 int rulesExcludedCount) {
+        if (rulesCheckedCount < 0 || rulesFailedCount < 0
+                || rulesExcludedCount < 0) {
+            throw new IllegalArgumentException(
+                    "rule execution counters must not be negative");
+        }
+        this.ruleSnapshotId = ruleSnapshotId;
+        this.ruleExecutionStatus = ruleExecutionStatus;
+        this.rulesCheckedCount = rulesCheckedCount;
+        this.rulesFailedCount = rulesFailedCount;
+        this.rulesExcludedCount = rulesExcludedCount;
     }
 
     @PrePersist
@@ -164,6 +218,26 @@ public class ReviewReport {
 
     public LocalDateTime getPublishedAt() {
         return publishedAt;
+    }
+
+    public Long getRuleSnapshotId() {
+        return ruleSnapshotId;
+    }
+
+    public String getRuleExecutionStatus() {
+        return ruleExecutionStatus;
+    }
+
+    public int getRulesCheckedCount() {
+        return rulesCheckedCount;
+    }
+
+    public int getRulesFailedCount() {
+        return rulesFailedCount;
+    }
+
+    public int getRulesExcludedCount() {
+        return rulesExcludedCount;
     }
 
     public LocalDateTime getCreatedAt() {

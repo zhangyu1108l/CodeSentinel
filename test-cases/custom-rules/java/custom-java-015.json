@@ -1,0 +1,30 @@
+{
+  "case_id": "custom-java-015",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/PythonOnly.java",
+    "code": "package demo;\n\nclass PythonOnly {\n    void run() {\n        System.out.println(\"ok\");\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-PY-LANG-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [],
+      "detection_type": "PROMPT",
+      "title": "Python-only rule",
+      "description": "This rule must never run on Java files.",
+      "instruction": "Flag Python-specific patterns.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Rule language is PYTHON; execution must be SKIPPED."
+}

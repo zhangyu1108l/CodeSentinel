@@ -1,6 +1,6 @@
 import math
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.analyzers.execution import PROCESS_CLEANUP_RESERVE_SECONDS
@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     REDIS_TASK_QUEUE: str = "codesentinel:review:tasks"
 
     JAVA_SERVICE_URL: str = "http://localhost:8080"
+    # PrContext is fail-closed on the Java side; the worker must present
+    # the same token or every context request answers 401.
+    JAVA_SERVICE_INTERNAL_TOKEN: str = ""
     REVIEW_RESULT_INTERNAL_TOKEN: str = ""
     RESULT_SUBMIT_TIMEOUT: float = 30
     PR_CONTEXT_TIMEOUT: float = 30
@@ -45,6 +48,13 @@ class Settings(BaseSettings):
     STATIC_ANALYSIS_BANDIT_EXECUTABLE: str = "bandit"
     STATIC_ANALYSIS_SEMGREP_EXECUTABLE: str = "semgrep"
     STATIC_ANALYSIS_SEMGREP_CONFIG: str = ""
+
+    @field_validator("JAVA_SERVICE_INTERNAL_TOKEN")
+    @classmethod
+    def _java_service_token_required(cls, value: str) -> str:
+        if not value or not value.strip():
+            raise ValueError("JAVA_SERVICE_INTERNAL_TOKEN is not configured")
+        return value
 
     @model_validator(mode="after")
     def _validate_review_budget_against_worker_timeout(

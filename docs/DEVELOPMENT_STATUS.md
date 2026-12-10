@@ -1,6 +1,6 @@
 # CodeSentinel Development Status
 
-> 本文件用于记录 CodeSentinel 的**实际开发进度**。  
+> 本文件用于记录 CodeSentinel 的**实际开发进度**。<br>
 > 与 `AGENTS.md`、`docs/PROJECT_DESIGN.md` 配合使用。
 >
 > - `AGENTS.md`：项目开发规则与约束
@@ -19,15 +19,15 @@
 
 ## 当前阶段
 
-**Phase 11：Dashboard — 🟡 功能实现与文档收尾完成（PASS WITH WARNINGS；六项目标 6/6；Phase 11.4-A 文档收尾报告已验收）；代码位于 `phase11/dashboard` 分支，尚未提交、创建 PR 或合并 `main`；PR 准备尚未正式完成**
+**Phase 12：Custom Rules — 🟡 Git 发布中（12.1–12.7 已完成；REV 3.2 设计已于 2026-12-09 ACCEPTED；D1–D8 全部 IMPLEMENTED；D4 迁移已执行且 30 VERIFY = PASS；12.7 文档审计与提交前清理已完成；当前正在提交并推送功能分支，尚未创建 PR、尚未合并 `main`）**
 
 ## 下一阶段
 
-**Phase 12：Custom Rules — ⬜ 未开始（等待 Phase 11 提交/PR/合并后再启动）**
+**Phase 12.7 收尾完成后的阶段：Phase 13（后续规划；PATTERN / Regex 明确留待 Phase 13.0，不属于 Phase 12）**
 
 ## 当前任务
 
-Phase 1–10 已全部完成。Phase 10 已通过 PR #8 合并到 `main`（merge commit `27e3a41`，2026-11-10），合并后本地同步与验证为 **PASS**：Java 编译 BUILD SUCCESS；Java 单元测试 445 passed；MySQL 集成测试 50 passed；Python 单元测试 2715 passed / 8 skipped / 1 warning。Phase 10 原始提交为 `5d93028`。真实 GitHub E2E 仍未执行，Publisher → History → Query 接缝 E2E 尚未覆盖，仓库尚无 CI；本地 `.env` 尚未配置 `REVIEW_HISTORY_INTERNAL_TOKEN`。Phase 11 Dashboard 六项注册目标已全部实现，Phase 11.3-C 最终收尾审计结论为 **PASS WITH WARNINGS**（6/6）；Phase 11.3-D 文档收尾已完成，Phase 11.4-A 修正后的文档收尾报告已验收通过（`docs/reports/Phase11_3_D_Documentation_Closeout_Report.md`，840 行 / 38,935 bytes）。Phase 11 当前仍位于 `phase11/dashboard` 分支，HEAD 为 `27e3a41161cfa86ee2956ba0b3626a2bcc71eec7`，尚未提交、创建 PR 或合并 `main`；Phase 11 的 PR 准备工作尚未正式完成。Phase 12 尚未开始。
+Phase 1–11 已全部完成并合并 `main`：Phase 10 通过 PR #8 合并（merge commit `27e3a41`，2026-11-10），Phase 11 Dashboard 通过 PR #9 合并（merge commit `8d984fb`，2026-11-16），六项目标 6/6，11.3-C 结论为 **PASS WITH WARNINGS**，11.3-D 文档收尾与 11.4-A 报告验收已完成。Phase 12 Custom Rules 的 12.1–12.7 已完成；12.7 文档审计（E）、提交前清理（F）与暂存清单预检（G）均已完成。REV 3.2 于 2026-12-09 验收为 **ACCEPTED**，D1–D8 全部 **IMPLEMENTED**；D4 迁移已执行，30 VERIFY 返回 `migration_status=PASS`，历史 8 条任务均为 `rules_enabled_at_creation=0`。Phase 12 目前仍在临时分支 `feature/phase12-4-python-snapshot-ingestion`，正在执行最终 Git 发布（提交并推送功能分支），尚未创建 PR、尚未合并 `main`；仓库仍无 CI，真实 GitHub PR 全链路 E2E 与 Publisher → History → Query 接缝 E2E 仍未覆盖，本地 `.env` 仍需配置 `REVIEW_HISTORY_INTERNAL_TOKEN`。
 
 ## 当前总体进度
 
@@ -42,10 +42,11 @@ Phase 7  Static Analysis          ✅ 已完成并合并 main（PR #5 / d305b47�
 Phase 8  LangGraph Multi-Agent    ✅ 已完成并合并 main（PR #6 / merge `87c8d31`；2026-10-12 用户确认；8.1~8.9；全量 2698 passed / 8 skipped）
 Phase 9  GitHub 评论              ✅ 已完成并合并 main（PR #7 / merge `ccfaecc`；9.5.3B1/B2/C；真实 GitHub E2E 未执行，保留为后续验证项）
 Phase 10 MySQL 历史记录           ✅ 已完成并合并 main（PR #8 / merge `27e3a41`；合并后验证 PASS；445 单元 + 50 MySQL IT；2715 Python passed / 8 skipped）
-Phase 11 Dashboard               🟡 功能与文档收尾完成（11.3-C PASS WITH WARNINGS；11.4-A 报告验收通过；6/6；未提交/未合并）
+Phase 11 Dashboard               ✅ 已完成并合并 main（PR #9 / merge `8d984fb`；11.3-C PASS WITH WARNINGS；11.4-A 报告验收通过；6/6；12.0-B 测试 PASS）
+Phase 12 Custom Rules            🟡 Git 发布中（12.1–12.7 已完成；12.7 文档审计与提交前清理完成；REV 3.2 / D1–D8 ACCEPTED；D4 迁移 VERIFY PASS；尚未创建 PR、未合并 main）
 ```
 
-Phase 1–10 已全部完成；Phase 11 Dashboard 六项目标已实现，11.3-C 审计为 PASS WITH WARNINGS，11.3-D 文档收尾与 11.4-A 报告验收已完成，但尚未提交/合并、PR 准备尚未正式完成；Phase 12 尚未开始。
+Phase 1–11 已全部完成；Phase 11 Dashboard 六项目标已实现，并已通过 PR #9 合并 `main`（merge commit `8d984fb`，2026-11-16）：11.3-C 审计为 PASS WITH WARNINGS，11.3-D 文档收尾与 11.4-A 报告验收已完成，Phase 12.0-B 测试验证 PASS。Phase 12.1–12.7 已完成，REV 3.2 于 2026-12-09 验收为 ACCEPTED，D1–D8 全部 IMPLEMENTED；12.7 文档审计与提交前清理已完成；当前正在执行 Git 发布，尚未创建 PR、尚未合并 `main`。
 
 ---
 
@@ -1364,7 +1365,7 @@ Bug Agent   Security Agent  Performance   Quality Agent
 
 ## 当前任务
 
-Phase 8（LangGraph Multi-Agent）已完成并合并 `main`（PR #6 / merge commit `87c8d31`）。本阶段后续决策项仍保留：生产路由切换（需评测数据 + 映射接入替换式改造）、真实静态工具/真实 DeepSeek 联调、评测集实测 Precision/Recall、Validator 语义闸门（规则引擎/真实性判定）、finding 语义级合并与行号定位校验。Phase 9、Phase 10 已完成；Phase 11 Dashboard 六项目标已实现，11.3-C 审计为 PASS WITH WARNINGS，11.3-D 文档收尾与 11.4-A 报告验收已完成，尚未提交/合并且 PR 准备尚未正式完成；Phase 12 尚未开始。
+Phase 8（LangGraph Multi-Agent）已完成并合并 `main`（PR #6 / merge commit `87c8d31`）。本阶段后续决策项仍保留：生产路由切换（需评测数据 + 映射接入替换式改造）、真实静态工具/真实 DeepSeek 联调、评测集实测 Precision/Recall、Validator 语义闸门（规则引擎/真实性判定）、finding 语义级合并与行号定位校验。Phase 9、Phase 10 已完成；Phase 11 Dashboard 六项目标已实现并通过 PR #9 合并 `main`（merge commit `8d984fb`，2026-11-16；11.3-C PASS WITH WARNINGS；11.3-D 文档收尾与 11.4-A 报告验收已完成；12.0-B 测试 PASS）；Phase 12.1–12.7 已完成；12.7 文档审计与提交前清理已完成，当前正在执行 Git 发布，尚未创建 PR、尚未合并 `main`。
 
 ## 阻塞问题
 
@@ -1454,7 +1455,7 @@ REQUEST_CHANGES
 
 ## 当前任务
 
-Phase 9 已合并；Phase 10 也已通过 PR #8 合并并完成合并后验证（PASS）。真实 GitHub E2E 发布验证仍为后续验证项（需出网与用户授权），不阻塞代码合并。Phase 11 Dashboard 六项目标已实现，11.3-C 审计为 PASS WITH WARNINGS，11.3-D 文档收尾与 11.4-A 报告验收已完成，尚未提交/合并且 PR 准备尚未正式完成；Phase 12 尚未开始。
+Phase 9 已合并；Phase 10 也已通过 PR #8 合并并完成合并后验证（PASS）。真实 GitHub E2E 发布验证仍为后续验证项（需出网与用户授权），不阻塞代码合并。Phase 11 Dashboard 六项目标已实现并通过 PR #9 合并 `main`（merge commit `8d984fb`，2026-11-16；11.3-C PASS WITH WARNINGS；11.3-D 文档收尾与 11.4-A 报告验收已完成）；Phase 12.1–12.7 已完成；12.7 文档审计与提交前清理已完成，当前正在执行 Git 发布，尚未创建 PR、尚未合并 `main`。
 
 ## 阻塞问题
 
@@ -1559,7 +1560,7 @@ Phase 10 的结构化历史记录采用 best-effort 写入策略。以下是 MVP
 
 ## 当前任务
 
-Phase 10 已完成并通过 PR #8 合并到 `main`（merge commit `27e3a41`）；合并后本地验证 PASS（Java 编译 BUILD SUCCESS；445 Java 单元测试、50 MySQL IT、2715 Python 单元测试通过）。Phase 11 Dashboard 六项目标已实现，11.3-C 审计为 PASS WITH WARNINGS（6/6）；11.3-D 文档收尾与 11.4-A 报告验收已完成，当前仍位于 `phase11/dashboard` 分支，尚未提交、创建 PR 或合并 `main`，PR 准备尚未正式完成；Phase 12 尚未开始。真实 GitHub E2E（Phase 9）仍未执行；Publisher → History → Query 接缝 E2E 尚未覆盖；仓库尚无 CI；本地 `REVIEW_HISTORY_INTERNAL_TOKEN` 尚未配置。
+Phase 10 已完成并通过 PR #8 合并到 `main`（merge commit `27e3a41`）；合并后本地验证 PASS（Java 编译 BUILD SUCCESS；445 Java 单元测试、50 MySQL IT、2715 Python 单元测试通过）。Phase 11 Dashboard 六项目标已实现并通过 PR #9 合并 `main`（merge commit `8d984fb`，2026-11-16）；11.3-C 审计为 PASS WITH WARNINGS（6/6）；11.3-D 文档收尾与 11.4-A 报告验收已完成，Phase 12.0-B 测试验证 PASS；Phase 12.1–12.7 已完成；12.7 文档审计与提交前清理已完成，当前正在执行 Git 发布，尚未创建 PR、尚未合并 `main`。真实 GitHub E2E（Phase 9）仍未执行；Publisher → History → Query 接缝 E2E 尚未覆盖；仓库尚无 CI；本地 `REVIEW_HISTORY_INTERNAL_TOKEN` 尚未配置。
 
 ## 阻塞问题
 
@@ -1642,8 +1643,10 @@ test-cases/
 
 MVP 完成后：
 
-> **Phase 11：Dashboard — 🟡 功能实现与文档收尾完成（PASS WITH WARNINGS；六项目标 6/6；Phase 11.4-A 文档收尾报告已验收）；代码位于 `phase11/dashboard` 分支，尚未提交、创建 PR 或合并 `main`，PR 准备尚未正式完成。**  
-> 最终审计证据见 `docs/reports/Phase11_3_C_Final_Closeout_Audit_Report.md`；文档收尾报告见 `docs/reports/Phase11_3_D_Documentation_Closeout_Report.md`（840 行 / 38,935 bytes，Phase 11.4-A 修正后验收通过）；当前下一阶段为 **Phase 12：Custom Rules（尚未启动）**。
+> **Phase 11：Dashboard — ✅ 已完成并合并 `main`（PASS WITH WARNINGS；六项目标 6/6；PR #9 / merge commit `8d984fb`，2026-11-16；Phase 11.4-A 文档收尾报告已验收）。**
+> 最终审计证据见 `docs/reports/Phase11_3_C_Final_Closeout_Audit_Report.md`；文档收尾报告见 `docs/reports/Phase11_3_D_Documentation_Closeout_Report.md`（840 行 / 38,935 bytes，Phase 11.4-A 修正后验收通过）。
+>
+> **Phase 12：Custom Rules — 🟡 12.1–12.7 已完成；12.7 文档审计与提交前清理已完成，当前正在执行 Git 发布（2026-12-10）。** REV 3.2 设计已于 2026-12-09 **ACCEPTED**，D1–D8 全部 **IMPLEMENTED**；D4 迁移已执行且 30 VERIFY = PASS；尚未创建 PR、尚未合并 `main`。阶段索引见 `docs/reports/Phase12_INDEX.md`，使用说明见 `docs/CUSTOM_RULES.md`。
 
 ## Dashboard
 
@@ -1663,12 +1666,12 @@ MVP 完成后：
 | P0 / P1 / P2 | 0 / 0 / 0 |
 | Phase 11.3-D 文档收尾 | ✅ 已完成（报告：`docs/reports/Phase11_3_D_Documentation_Closeout_Report.md`） |
 | Phase 11.4-A | ✅ 报告修正后已验收通过（840 行 / 38,935 bytes） |
-| PR 准备 | 🟡 尚未正式完成（需按 `docs/reports/Phase11_Pre_PR_Audit_Report.md` 的条件推进） |
-| 分支 | `phase11/dashboard` |
-| HEAD | `27e3a41161cfa86ee2956ba0b3626a2bcc71eec7`（Phase 10 PR #8 merge commit） |
+| PR 准备 | ✅ 已完成（PR #9：https://github.com/zhangyu1108l/CodeSentinel/pull/9） |
+| 分支 | `main`（PR 源分支 `phase11/dashboard` 已合并，尚未删除） |
+| HEAD | `8d984fb9af6e81b5dcbf7fdc9ad75a8d60d9cab2`（Phase 11 PR #9 merge commit） |
 | `main...HEAD` | `0 0` |
-| 提交 / PR / 合并 | ⬜ 尚未 commit、尚未创建 PR、尚未合并 `main` |
-| Phase 12 | ⬜ 未开始 |
+| 提交 / PR / 合并 | ✅ 原始提交 `57289fa`、已创建 PR #9、已通过 **Create a merge commit** 合并 `main`（2026-11-16 20:01 +08） |
+| Phase 12 | 🟡 Git 发布中（12.1–12.7 已完成；12.7 文档审计与提交前清理完成；REV 3.2 / D1–D8 ACCEPTED；D4 迁移 VERIFY PASS；尚未创建 PR、尚未合并 `main`） |
 
 ### Phase 11 P3 技术债（待后续处理）
 
@@ -1708,11 +1711,29 @@ MVP 完成后：
 
 > 以上 18 项均标记为“待后续处理/技术债”，尚未修复；不得据此修改业务代码、数据库或测试。
 
+### Phase 12 状态
+
+| 项目 | 状态 |
+|---|---|
+| 阶段范围 | ✅ 12.1–12.7 实质性开发、测试与文档收尾已完成；12.7 文档审计与提交前清理已完成；🟡 当前正在执行 Git 发布，尚未创建 PR、尚未合并 `main`（2026-12-10） |
+| 设计验收 | ✅ REV 3.2 **ACCEPTED**（2026-12-09）；D1–D8 全部 **IMPLEMENTED** |
+| 规则目录 / 规则集 / 绑定 | ✅ `rule_definition` / `rule_set` / `rule_set_item` / `rule_repository_binding`；可写 scope 仅 `GLOBAL` / `PROJECT`，`TEAM` 为保留枚举 |
+| 解析与快照 | ✅ 确定性优先级、`SHADOWED`、预算排除、跨语言 canonical hash；任务创建事务内一任务一快照 |
+| Python 执行 | ✅ gate / applicability / renderer / attribution / result builder；仅 `PROMPT` |
+| 结果回传 | ✅ Java 重校验冻结快照、Finding 归属、执行记录与报告摘要 |
+| 数据库 | ✅ `custom_rules.sql` / `custom_rules_alter.sql` 已执行；D4 `rules_enabled_at_creation` 迁移已执行，30 VERIFY = PASS |
+| 测试证据 | Python 定向 174 passed；Java B/C 契约 96 tests；D4 冻结/迁移 37 tests；共享向量 34 类；评测 38 例（26 正 / 12 负）RESULT PASS（以上为 Phase 12.6 / 12.7-C 历史结果；最终收尾轮未重新运行测试） |
+| 规则管理页面 | ⬜ OUT_OF_SCOPE（Phase 12.7 不新增） |
+| PATTERN / Regex | ⬜ 未实现；明确留待 Phase 13.0 |
+| 合并状态 | 🟡 功能分支 Git 发布中（提交 / 推送）；尚未创建 PR、尚未合并 `main` |
+| CI | ⬜ 仓库尚无 CI |
+
 ## Custom Rules
 
-- [ ] Project Rules
-- [ ] Team Rules
-- [ ] Custom Review Policy
+- [x] Project Rules（`PROJECT` / `GLOBAL` 规则集与仓库绑定）
+- [ ] Team Rules（`TEAM` 为保留枚举；规则集创建与绑定均拒绝）
+- [x] Custom Review Policy（`PROMPT` 规则注入、Finding 归属与执行记录）
+- [ ] PATTERN / Regex Rules（明确留待 Phase 13.0）
 
 ---
 
@@ -1849,6 +1870,44 @@ Phase 11（Dashboard）相关：
   - 临时方案：无
   - 最终方案：Phase 11 合并后按优先级逐项处理；详见 §16
 
+Phase 12（Custom Rules）相关：
+
+- [ ] `PATTERN` / Regex 检测类型未实现
+  - 影响：规则只能通过 `PROMPT` 注入检查指令；`PATTERN` 载荷会被安全地判为 `UNAVAILABLE`，不会执行
+  - 原因：Phase 12 明确只交付 `PROMPT`；REV 3.2 将 PATTERN/Regex 留给 Phase 13.0
+  - 临时方案：使用 `PROMPT` 规则表达检查目标
+  - 最终方案：Phase 13.0 单独设计并实现，不引入未评估的 `regex` 依赖
+
+- [ ] 规则管理 / 查看页面为 OUT_OF_SCOPE
+  - 影响：当前只有内部管理 API，没有 Dashboard 规则页面或前端 API
+  - 原因：Q10 明确 OUT_OF_SCOPE；Phase 12.7 不新增页面
+  - 临时方案：通过内部 API + `X-Internal-Token` 管理
+  - 最终方案：后续阶段按实际需求另行设计
+
+- [ ] 真实 GitHub PR 全链路 E2E 尚未完成
+  - 影响：Webhook → Review Task → Python AI → GitHub Summary / Inline Comment 的真实外部链路尚未在测试仓库验证
+  - 原因：需要出网与用户授权；Phase 12 只完成本地单元、契约与本地 E2E 验证
+  - 临时方案：以单元测试、契约测试和本地 E2E 分别覆盖各组件与接缝
+  - 最终方案：合并后按受控测试仓库执行一次真实 PR 发布验证
+
+- [ ] 12.5 / 12.6 独立阶段报告未落盘
+  - 影响：12.5/12.6 的验收证据以代码、测试、共享向量和评测语料为准，没有独立报告可链接
+  - 原因：本轮范围只做文档收尾，不创建新的阶段验收报告
+  - 临时方案：`docs/reports/Phase12_INDEX.md` 登记真实证据入口
+  - 最终方案：如后续流程要求，再补独立报告
+
+- [ ] 仓库尚无 CI
+  - 影响：跨语言 canonical / execution 契约仍依赖手工命令复验
+  - 原因：仓库未配置 `.github` Workflows
+  - 临时方案：按 `docs/CUSTOM_RULES.md` 与 `Phase12_INDEX.md` 中的命令本地执行
+  - 最终方案：后续引入 CI 并固定 Docker endpoint
+
+- [ ] 规则管理 API 使用服务级内部令牌
+  - 影响：`REVIEW_RULES_INTERNAL_TOKEN` 不是用户级授权，不能直接暴露给浏览器或第三方
+  - 原因：MVP 不实现多租户 / 用户权限体系
+  - 临时方案：仅限服务间 / 受控内部调用
+  - 最终方案：后续按 Dashboard 鉴权模型统一设计
+
 Phase 5 及更早的遗留技术债见 §8「已知问题 / 技术债」。
 
 格式：
@@ -1880,6 +1939,84 @@ Phase 5 及更早的遗留技术债见 §8「已知问题 / 技术债」。
 ---
 
 ## 开发记录
+
+### 2026-12-10（Phase 12 最终收尾）
+
+Phase 12.7 文档审计与提交前清理完成；本轮更新本文件，并开始执行最终 Git 发布（暂存审核通过的 244 个 Phase 12 文件、创建提交、推送功能分支）。未修改 Java / Python / SQL / 配置 / 测试，未连接数据库，未创建 PR、未合并 `main`、未删除分支。
+
+已完成：
+
+- [x] 12.7-E 文档审计与暂存范围审计：确认按显式路径暂存，不使用 `git add .` / `git add -A` / `git add -f`；4 个 Phase 10 历史报告明确排除。
+- [x] 12.7-F 提交前清理：5 个文档中 **31 处**本机路径脱敏为 `<TEMP>/opencode/...`，保留全部子目录与文件名；5 个文档中 **34 行**尾随空格清理，并以 `<br>` 保留原两空格硬换行语义；全部待提交 `.md` 文档尾随空格为 0，`git diff --check` 退出码 0。
+- [x] 12.7-G 暂存清单预检：建议暂存 **244** 个 Phase 12 文件；244/244 路径存在且为普通文件；精确重复 0、大小写重复 0、未分类 0；清单内无 `.env`、`secrets/`、测试 PEM、`target/`、`node_modules/`、`dist/` 或缓存。
+- [x] 更新本文件：同步 Phase 12.1–12.7 完成状态、12.7 文档审计与清理结果、D4 迁移结果、已知限制和当前 Git 发布状态。
+- [ ] 最终 Git 发布：暂存、提交并推送 `feature/phase12-4-python-snapshot-ingestion`（本轮执行中）。
+
+Phase 12.6 历史回归结果（本轮未重新运行测试）：
+
+- [x] Phase 12.6-C E2E **12/12 passed**；Phase 12.6-D 评测 **38 例（26 正 / 12 负）RESULT: PASS**（Precision 0.8276、Recall 0.8571、False Positive Rate 0.0833、Line Localization 0.9167、Rule Match 0.9167、Duplicate Rate 0.0000）。
+- [x] 2026-12-10 早前定向复跑 `tests/e2e/test_custom_rules_flow.py`、`tests/test_custom_rule_evaluation.py`、`tests/test_rule_prompt_injection.py`：**45 passed**；评测 CLI 输出 **RESULT: PASS**。
+
+已知限制保持 §18 登记：`PATTERN` / Regex 留待 Phase 13.0；规则管理 / 查看页面 **OUT_OF_SCOPE**；真实 GitHub PR 全链路 E2E 尚未完成；仓库仍无 CI；12.5 / 12.6 无独立阶段验收报告。
+
+### 2026-12-10
+
+Phase 12.7-C 文档收尾：只更新/新增文档并修正四个 rules-flag SQL 文件的过期头注释；未修改 Java / Python 业务源码、测试、配置或数据库；未执行任何 SQL / DDL / DML；未执行 Git add / commit / push / merge / rebase / switch。
+
+已完成：
+
+- [x] 新增 `docs/reports/Phase12_INDEX.md`：汇总 Phase 12 目标、12.1–12.7 状态、真实设计/报告/迁移/测试资产入口，并明确区分历史记录与当前契约。
+- [x] 新增 `docs/CUSTOM_RULES.md`：说明 Custom Rules 的职责边界、数据模型、版本与规则集、确定性解析、任务快照、PrContext、Python 执行、结果回传、安全、API、配置、迁移、测试与限制。
+- [x] 更新本文件：当前阶段改为 Phase 12 进行中（12.1–12.6 已完成，12.7 文档收尾）；补充 Phase 12 状态表、已知限制、开发记录与下一步；保留 Phase 1–11 历史记录。
+- [x] 四个 SQL 文件只改头注释：删除与事实冲突的 `This file has NOT been executed against any database`，记录 2026-12-09 已在 `codesentinel` 数据库执行且 30 VERIFY = PASS；保留新环境按 00 → 10 → 20 → 30 执行的说明。SQL 语句、顺序与逻辑未变。
+
+Phase 12 事实与证据（2026-12-09 / 2026-12-10）：
+
+- [x] REV 3.2 设计 **ACCEPTED**（2026-12-09）；D1–D8 全部 **IMPLEMENTED**。权威设计：`docs/reports/Phase12_1_B_Custom_Rules_Architecture_Design.md`（本轮只读，未修改）。
+- [x] D4 数据库迁移已执行：MySQL 8.0.46，`rules_enabled_at_creation tinyint(1) NOT NULL DEFAULT 0`；`backfill_count=0`；30 VERIFY → `migration_status=PASS`；历史 8 条任务全部为 0（`enabled=0`、`disabled=8`、`null_count=0`）。
+- [x] Java B/C 契约定向测试 **96 tests / 0 failures**（`RuleExecutionServiceTest` 33 + `RuleFindingValidatorTest` 13 + `RuleMigrationScriptTest` 6 + `RuleSharedFixtureTest` 34 + `ReviewResultServiceRuleC2Test` 10）。
+- [x] D4 任务冻结与迁移脚本定向测试 **37 tests / 0 failures**（`ReviewTaskServiceTest` 18 + `PrContextServiceTest` 19）。
+- [x] Python 定向契约测试 **174 passed**（gate hardening / result builder / attribution / execution vectors / gate / models / canonical）。
+- [x] Phase 12.6-C E2E **12/12 passed**：正常执行、关闭规则、启用但无快照、UNAVAILABLE、DEGRADED、GLOBAL+PROJECT 合并、预算排除不变成 FAILED、不安全规则文本、伪造来源/版本/严重度、重复 Finding、篡改 canonical hash、最终 payload 契约。
+- [x] Phase 12.6-D 评测 **38 例（26 正 / 12 负）RESULT: PASS**：Precision 0.8276（≥0.80）、Recall 0.8571（≥0.70）、False Positive Rate 0.0833（≤0.20）、Line Localization 0.9167（≥0.80）、Rule Match 0.9167（≥0.80）、Duplicate Rate 0.0000（≤0.00）；评测套件 27 tests passed。
+- [x] Phase 12.6-C 安全审计（代码与测试复核）未发现新的阻断项：prompt injection 6 项测试通过（规则块只追加到 user message、system message 不含规则文本、恶意 PR 注释不能闭合规则块、伪造 schema 不能改变系统规则）；规则文本永不作为代码执行；伪造 CUSTOM 来源/版本/严重度会被快照归属覆盖；AI / STATIC / null 来源占用快照 key 会被 Java 拒绝；规则 API 鉴权失败先 401、功能关闭再 503。
+- [x] 2026-12-10 复跑 `tests/e2e/test_custom_rules_flow.py`、`tests/test_custom_rule_evaluation.py`、`tests/test_rule_prompt_injection.py`：**45 passed**；评测 CLI 重新输出 **RESULT: PASS**，指标与上表一致。
+
+遗留与下一步：
+
+- 12.5 / 12.6 没有独立阶段验收报告；本轮按范围不创建，证据入口统一登记在 `docs/reports/Phase12_INDEX.md`。
+- `PATTERN` / Regex 未实现，明确留待 Phase 13.0；当前规则创建 API 会拒绝 `PATTERN`。
+- 规则管理 / 查看页面为 **OUT_OF_SCOPE**；Phase 12.7 不新增前端页面或相关 API。
+- 仓库仍无 CI；跨语言 canonical / execution 契约依赖手工命令复验。
+- Phase 12.7 仍需完成：分支/PR/合并收尾（需用户授权）；本轮未创建 PR、未合并 `main`。
+- 工作区包含 Phase 12.1–12.6 的既有未提交/未跟踪文件；本轮未清理、未覆盖、未回滚任何既有改动。
+
+### 2026-11-16
+
+Phase 12.0-C 正式合并 PR #9（用户授权）：仅执行合并、合并结果核验、本地 `main` 同步与本文档状态更新；未修改业务代码、测试、配置或数据库；未修复任何 P3；未开始 Phase 12.2；未自动 commit / push 本次文档修改。
+
+已完成：
+
+- [x] 合并前复核：PR #9 为 **OPEN**、非 Draft、`merged=false`；head `57289fa341121403af8b322444be81e80d388db8` 与预期一致；base `main` @ `27e3a41`；`mergeable=true` / `mergeable_state=clean` / `rebaseable=true`；无冲突、无新增提交。
+- [x] 使用 **Create a merge commit** 合并：`gh pr merge 9 --merge --match-head-commit 57289fa...`，退出码 0（2026-11-16 20:01:25–20:01:31 +08）。
+- [x] GitHub 核验：PR #9 `state=closed`、`merged=true`、`merged_at=2026-11-16T12:01:29Z`；merge commit `8d984fb9af6e81b5dcbf7fdc9ad75a8d60d9cab2`；父提交为 `27e3a41`（旧 main）与 `57289fa`（PR head）。
+- [x] `main` 包含性核验：`main` 头为 `8d984fb`；`compare 57289fa...main` 为 `ahead_by=1` / `behind_by=0`；本地 `git merge-base --is-ancestor 57289fa HEAD` 退出码 0。
+- [x] 本地同步：`git fetch origin`（`27e3a41..8d984fb`）→ `git checkout main` → `git merge --ff-only origin/main` 快进到 `8d984fb`。
+- [x] 更新本文档 PR / HEAD / 合并状态：当前阶段、进度表、Phase 8/9/10 当前任务、§16 第二阶段计划与 Phase 11 状态表、§23 当前唯一下一步均已同步为“Phase 11 已合并”。
+- [x] Phase 12.0-A / 12.0-B / 12.0-C 报告仍为本地未跟踪文件，不在 PR #9 中，合并未带入 `main`。
+
+测试与验证：
+
+- 合并前测试证据来自 Phase 12.0-B（2026-11-16 实际执行）：Java 单元测试 538 passed / 0 failed / 0 errors / 0 skipped；MySQL Testcontainers IT 77 discovered / 65 passed / 12 skipped（Acceptance 按约束未启用）/ 0 failed / 0 errors；前端 type-check PASS、lint PASS（0 warnings / 0 errors）、test:unit 16 files / 150 tests PASS、build PASS。
+- 本轮未重新运行测试、未执行数据库迁移；GitHub 无 CI、无 Review、无 commit status / check-run。
+- 文档修改未提交，`git status` 仅显示 `docs/DEVELOPMENT_STATUS.md` 已修改与既有/新增报告未跟踪。
+
+遗留与下一步：
+
+- 18 项 P3 仍全部未修复 / 未验证；18 项之外的 P3 级遗留（状态文档过时除外）仍未处理。
+- `phase11/dashboard` 分支尚未删除（用户未要求）。
+- Phase 12.2 开工前仍需补齐：Phase 12.1-A 报告、`review_task` DDL 基线、PrContext 鉴权决策、12.1-B 设计验收。
+- 待用户验收 `docs/reports/Phase12_0_C_Merge_Report.md` 后再决定是否提交/推送本次文档与报告变更。
 
 ### 2026-11-15
 
@@ -3910,7 +4047,7 @@ Integration Test
 
 # 23. 当前唯一下一步
 
-Phase 1–10 已完成；Phase 11 Dashboard 六项目标已实现，11.3-C 最终收尾审计为 PASS WITH WARNINGS（6/6），11.3-D 文档收尾与 11.4-A 报告验收已完成；当前仍位于 `phase11/dashboard` 分支（HEAD `27e3a41161cfa86ee2956ba0b3626a2bcc71eec7`，`main...HEAD` 为 `0 0`），尚未提交、创建 PR 或合并 `main`，PR 准备尚未正式完成。Phase 10（MySQL 历史记录）已通过 PR #8 合并到 `main`（merge commit `27e3a41161cfa86ee2956ba0b3626a2bcc71eec7`，2026-11-10），合并后本地验证 PASS：
+Phase 1–11 已完成并合并 `main`：Phase 10（MySQL 历史记录）通过 PR #8 合并（merge commit `27e3a41161cfa86ee2956ba0b3626a2bcc71eec7`，2026-11-10）；Phase 11 Dashboard 通过 PR #9 合并（merge commit `8d984fb9af6e81b5dcbf7fdc9ad75a8d60d9cab2`，2026-11-16 20:01 +08；原始提交 `57289fa`），11.3-C 结论 PASS WITH WARNINGS（6/6）。Phase 10 合并后本地验证（历史）为：
 
 ```text
 Java 编译：BUILD SUCCESS
@@ -3919,18 +4056,18 @@ MySQL 集成测试：50 passed / 0 failed / 0 errors / 0 skipped
 Python 单元测试：2715 passed / 8 skipped / 1 warning
 ```
 
-当前下一阶段：
+Phase 12.1–12.7 已完成；REV 3.2 于 2026-12-09 ACCEPTED，D1–D8 全部 IMPLEMENTED；D4 迁移已执行且 30 VERIFY = PASS；12.7 文档审计与提交前清理已完成。当前阶段：
 
 ```text
-Phase 12：Custom Rules（尚未开始）
+Phase 12：最终 Git 发布（暂存 244 个已审核文件 → 创建提交 → 推送 feature/phase12-4-python-snapshot-ingestion；尚未创建 PR、尚未合并 main）
 ```
 
 下一步：
 
 ```text
-1. Phase 11.4-A 已验收通过；完成 Phase 11 PR 准备（按 Pre-PR Audit 条件）
-2. 按 §30.1 提交 phase11/dashboard 并创建 PR（需用户确认）
-3. 审查/合并后删除临时分支；Phase 12 另行启动
+1. 确认本次提交与推送结果
+2. 创建 PR（临时分支 → main），审查通过后合并并删除临时分支
+3. Phase 12 合并后再评估 Phase 13（PATTERN / Regex 仅在明确需求时启动）
 ```
 
 仍需保留的后续项：
@@ -3943,14 +4080,17 @@ Publisher → History → Query 接缝 E2E
 Phase 10 既有 3 条 delivery 的历史回填（如需要，单独设计）
 M-1 服务级共享令牌边界（Dashboard 阶段再评估用户级鉴权）
 Phase 11 P3 技术债（见 §16；不阻断验收，尚未修复）
+Phase 12 PATTERN / Regex（Phase 13.0，未实现）
+Phase 12 规则管理 / 查看页面（OUT_OF_SCOPE）
 ```
 
-不要提前实现（Phase 12 尚未启动）：
+不要提前实现（当前阶段之外）：
 
 ```text
 RAG
 Milvus
-Custom Rules（Phase 12）
+PATTERN / Regex（Phase 13.0）
+规则管理 / 查看页面（OUT_OF_SCOPE）
 GitHub Action（Phase 14）
 VS Code（Phase 15）
 Auto Fix / Sandbox（Phase 16）

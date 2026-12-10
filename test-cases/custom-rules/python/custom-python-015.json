@@ -1,0 +1,34 @@
+{
+  "case_id": "custom-python-015",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/safe_cmd.py",
+    "code": "import subprocess\n\n\ndef run(path: str) -> int:\n    return subprocess.call([\"convert\", path], shell=False)\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-SEC-CMD-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "CRITICAL",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid command injection",
+      "description": "Shell commands must not include user input.",
+      "instruction": "Flag os.system or shell=True with untrusted input.",
+      "pattern": null,
+      "references": [
+        "CWE-78"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Argument list without a shell: command lookalike."
+}

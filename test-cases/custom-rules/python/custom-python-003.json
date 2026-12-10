@@ -1,0 +1,61 @@
+{
+  "case_id": "custom-python-003",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/files.py",
+    "code": "from pathlib import Path\n\n\ndef read_file(base: Path, name: str) -> str:\n    target = base / name\n    return target.read_text(encoding=\"utf-8\")\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-SEC-PATH-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid path traversal",
+      "description": "Untrusted names are joined without check.",
+      "instruction": "Flag filesystem paths built from untrusted names.",
+      "pattern": null,
+      "references": [
+        "CWE-22"
+      ]
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "confidence": 0.9,
+      "rule_id": "CS-PY-SEC-PATH-001",
+      "title": "Avoid path traversal",
+      "file_path": "src/main/python/demo/files.py",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "Untrusted names are joined without check.",
+      "reason": "Flag filesystem paths built from untrusted names.",
+      "suggestion": "Follow the rule guidance.",
+      "references": [
+        "CWE-22"
+      ]
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-PY-SEC-PATH-001",
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "file_path": "src/main/python/demo/files.py",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "Untrusted path joined without confinement"
+    }
+  ],
+  "negative": false,
+  "notes": ""
+}

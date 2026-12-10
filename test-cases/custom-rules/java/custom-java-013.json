@@ -1,0 +1,34 @@
+{
+  "case_id": "custom-java-013",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/SafeRepository.java",
+    "code": "package demo;\n\nimport java.sql.PreparedStatement;\n\nclass SafeRepository {\n    void find(PreparedStatement statement, String name) throws Exception {\n        statement.setString(1, name);\n        statement.executeQuery();\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-SQL-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid SQL injection",
+      "description": "User input is concatenated into SQL.",
+      "instruction": "Flag SQL text built by concatenating untrusted input.",
+      "pattern": null,
+      "references": [
+        "CWE-89"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Parameterized SQL: looks like the SQLi rule but is safe."
+}

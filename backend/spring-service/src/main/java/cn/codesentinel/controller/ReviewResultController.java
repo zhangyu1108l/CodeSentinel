@@ -59,9 +59,9 @@ import org.springframework.web.bind.annotation.RestController;
  * token rejects every request (fail closed) and the token value is never
  * logged. While no valid token is presented, no payload is processed -
  * note that a syntactically invalid JSON body is rejected by the message
- * converter (400) before this handler runs. The existing task endpoints
- * (running/complete/failure) keep their current unauthenticated
- * behavior; hardening them is out of this phase's scope.
+ * converter (400) before this handler runs. The task lifecycle
+ * endpoints (running/complete/failure) are protected by the same
+ * result token and fail closed with 401 before changing task state.
  */
 @RestController
 public class ReviewResultController {

@@ -78,6 +78,12 @@ public class ReviewFinding {
     @Column(name = "references_json", columnDefinition = "TEXT")
     private String referencesJson;
 
+    @Column(name = "rule_source", length = 20)
+    private String ruleSource;
+
+    @Column(name = "rule_version")
+    private Integer ruleVersion;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -89,6 +95,17 @@ public class ReviewFinding {
                          String title, String filePath, int startLine,
                          int endLine, String description, String reason,
                          String suggestion, String referencesJson) {
+        this(reportId, ordinal, category, severity, confidence, ruleId, title,
+                filePath, startLine, endLine, description, reason, suggestion,
+                referencesJson, null, null);
+    }
+
+    public ReviewFinding(Long reportId, int ordinal, String category,
+                         String severity, Double confidence, String ruleId,
+                         String title, String filePath, int startLine,
+                         int endLine, String description, String reason,
+                         String suggestion, String referencesJson,
+                         String ruleSource, Integer ruleVersion) {
         this.reportId = reportId;
         this.ordinal = ordinal;
         this.category = category;
@@ -103,6 +120,8 @@ public class ReviewFinding {
         this.reason = reason;
         this.suggestion = suggestion;
         this.referencesJson = referencesJson;
+        this.ruleSource = ruleSource;
+        this.ruleVersion = ruleVersion;
         this.createdAt = LocalDateTime.now();
     }
 
@@ -164,6 +183,14 @@ public class ReviewFinding {
 
     public String getReferencesJson() {
         return referencesJson;
+    }
+
+    public String getRuleSource() {
+        return ruleSource;
+    }
+
+    public Integer getRuleVersion() {
+        return ruleVersion;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -19,8 +19,11 @@ from app.evaluation.loader import (
 from app.evaluation.metrics import (
     PredictedFinding,
     aggregate_metrics,
+    duplicate_finding_count,
     evaluate_case,
     evaluate_cases,
+    line_localization_counts,
+    match_findings,
     ranges_intersect,
 )
 from app.evaluation.models import (
@@ -300,6 +303,59 @@ class TestMetrics:
         assert metrics.true_positives == 1
         assert metrics.false_negatives == 1
         assert metrics.cases == 2
+
+
+class TestPhase126Metrics:
+    def test_match_findings_counts_severity_without_changing_tp(self):
+        expected = make_expected()
+        match = match_findings(
+            [expected],
+            [predicted()],
+            case_id="c1",
+        )
+
+        assert match.true_positives == 1
+        assert match.severity_matches == 1
+        assert match.rule_matches == 1
+
+        low = PredictedFinding(
+            category=Category.BUG,
+            severity=Severity.LOW,
+            rule_id="R1",
+            file_path="sample.py",
+            start_line=2,
+            end_line=2,
+        )
+        mismatch = match_findings([expected], [low])
+        assert mismatch.true_positives == 1
+        assert mismatch.severity_matches == 0
+
+    def test_line_localization_needs_identity_and_intersection(self):
+        expected = make_expected(start=5, end=5)
+        right_line = predicted(start=5, end=5)
+        wrong_line = predicted(start=1, end=1)
+        wrong_rule = predicted(rule_id="OTHER", start=5, end=5)
+
+        assert line_localization_counts(
+            [expected], [right_line]
+        ) == (1, 1)
+        assert line_localization_counts(
+            [expected], [wrong_line]
+        ) == (1, 0)
+        # A different rule is not an identity match at all.
+        assert line_localization_counts(
+            [expected], [wrong_rule]
+        ) == (0, 0)
+
+    def test_duplicate_finding_count_uses_the_full_identity(self):
+        first = predicted()
+        duplicate = predicted()
+        shifted = predicted(start=3, end=3)
+
+        assert duplicate_finding_count(
+            [first, duplicate, shifted]
+        ) == 1
+        assert duplicate_finding_count([]) == 0
 
 
 class TestAdapters:
