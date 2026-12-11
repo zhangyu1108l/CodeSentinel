@@ -1,0 +1,61 @@
+{
+  "case_id": "custom-java-005",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/AdminHandler.java",
+    "code": "package demo;\n\nclass AdminHandler {\n    String delete(String userId) {\n        return repository.delete(userId);\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-AUTH-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Check authorization",
+      "description": "Sensitive actions need an authorization check.",
+      "instruction": "Flag handlers that mutate state without an authorization check.",
+      "pattern": null,
+      "references": [
+        "CWE-862"
+      ]
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "confidence": 0.9,
+      "rule_id": "CS-SEC-AUTH-001",
+      "title": "Check authorization",
+      "file_path": "src/main/java/demo/AdminHandler.java",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "Sensitive actions need an authorization check.",
+      "reason": "Flag handlers that mutate state without an authorization check.",
+      "suggestion": "Follow the rule guidance.",
+      "references": [
+        "CWE-862"
+      ]
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-SEC-AUTH-001",
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "file_path": "src/main/java/demo/AdminHandler.java",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "State-changing call without authorization"
+    }
+  ],
+  "negative": false,
+  "notes": ""
+}

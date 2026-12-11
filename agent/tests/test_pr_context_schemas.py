@@ -3,6 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
+from app.rules.models import RuleSnapshotStatus
 from app.schemas.pr_context import PrContext, PrContextFile
 
 JAVA_FILE = {
@@ -46,6 +47,41 @@ JAVA_RESPONSE = {
     "baseRef": "main",
     "headRef": "feature/context",
     "files": [JAVA_FILE, JAVA_FILE_REMOVED],
+}
+
+JAVA_RULE_ITEM = {
+    "rule_key": "PROJ-AUTH-001",
+    "rule_version": 3,
+    "category": "SECURITY",
+    "severity": "HIGH",
+    "languages": ["JAVA"],
+    "path_globs": ["**/*Controller.java"],
+    "detection_type": "PROMPT",
+    "title": "Controllers must authorize",
+    "description": "Every handler must check.",
+    "instruction": "Flag handlers without a check.",
+    "pattern": None,
+    "references": ["PROJECT-SEC-3"],
+}
+
+JAVA_RULE_EXCLUSION = {
+    "rule_key": "DUP-001",
+    "rule_version": 1,
+    "source_rule_set_id": 9,
+    "reason": "SHADOWED",
+}
+
+JAVA_RULES_PAYLOAD = {
+    "schema_version": 1,
+    "snapshot_id": 42,
+    "task_id": 7,
+    "repository": "owner/repo",
+    "hash": "9f2c",
+    "status": "READY",
+    "reason": None,
+    "excluded_count": 1,
+    "excluded": [JAVA_RULE_EXCLUSION],
+    "items": [JAVA_RULE_ITEM],
 }
 
 
@@ -236,3 +272,68 @@ class TestPrContext:
         assert data["files"][1]["content_reason"] == "removed"
         assert data["files"][1]["previousPath"] == "src/Legacy.java"
         assert data["prNumber"] == 42
+
+    def test_old_response_defaults_rules_disabled(self):
+        context = PrContext.model_validate(JAVA_RESPONSE)
+
+        assert context.rulesEnabled is False
+        assert context.rules is None
+
+    def test_parses_java_rules_snapshot(self):
+        context = PrContext.model_validate(
+            java_response(
+                rulesEnabled=True,
+                rules=JAVA_RULES_PAYLOAD,
+            )
+        )
+
+        assert context.rulesEnabled is True
+        assert context.rules is not None
+        assert context.rules.schema_version == 1
+        assert context.rules.snapshot_id == 42
+        assert context.rules.status is RuleSnapshotStatus.READY
+        assert context.rules.items[0].rule_key == "PROJ-AUTH-001"
+        assert context.rules.items[0].languages == ["JAVA"]
+        assert context.rules.excluded[0].rule_key == "DUP-001"
+        assert context.rules.excluded[0].reason == "SHADOWED"
+
+    def test_rules_null_is_kept(self):
+        context = PrContext.model_validate(
+            java_response(rulesEnabled=False, rules=None)
+        )
+
+        assert context.rulesEnabled is False
+        assert context.rules is None
+
+    def test_invalid_rules_status_is_rejected(self):
+        with pytest.raises(ValidationError):
+            PrContext.model_validate(
+                java_response(
+                    rulesEnabled=True,
+                    rules={**JAVA_RULES_PAYLOAD, "status": "BROKEN"},
+                )
+            )
+
+    def test_invalid_rules_structure_is_rejected(self):
+        broken = dict(JAVA_RULES_PAYLOAD)
+        del broken["schema_version"]
+        with pytest.raises(ValidationError):
+            PrContext.model_validate(
+                java_response(rulesEnabled=True, rules=broken)
+            )
+
+    def test_unknown_rule_payload_fields_are_retained(self):
+        context = PrContext.model_validate(
+            java_response(
+                rulesEnabled=True,
+                rules={
+                    **JAVA_RULES_PAYLOAD,
+                    "future_payload_field": {"nested": True},
+                },
+            )
+        )
+
+        assert context.rules is not None
+        assert context.rules.model_extra["future_payload_field"] == {
+            "nested": True
+        }

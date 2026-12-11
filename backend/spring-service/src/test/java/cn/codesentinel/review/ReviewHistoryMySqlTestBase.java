@@ -48,12 +48,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * Shared real-MySQL integration fixture for Phase 10.6.2 / 10.6.3.
  *
- * <p>Uses a disposable Testcontainers MySQL instance and the three
- * history tables from {@code db/review_history.sql} plus the Phase 9
- * {@code review_result_delivery} table. It deliberately does not create
- * or touch {@code review_task}; {@link ReviewTaskService} is mocked so
- * query and race tests can use synthetic task ids that do not exist in
- * the production schema.
+ * <p>Uses a disposable Testcontainers MySQL instance and the history
+ * tables from {@code db/review_history.sql} plus the Phase 9
+ * {@code review_result_delivery} table. Since Phase 12.2 the fixture also
+ * creates an empty {@code review_task} table (needed by the identity
+ * unique key) and applies the custom-rule tables and the existing-table
+ * extensions. It still never writes {@code review_task} rows:
+ * {@link ReviewTaskService} is mocked so query and race tests can use
+ * synthetic task ids that do not exist in the production schema.
  *
  * <p>The test transaction is disabled: individual repository/service calls
  * must own their transactions so unique-key conflicts and the fresh re-read
@@ -87,8 +89,11 @@ public abstract class ReviewHistoryMySqlTestBase {
                     .withDatabaseName("codesentinel_it")
                     .withUsername("it")
                     .withPassword("it")
-                    .withInitScripts("db/review_history.sql",
-                            "db/review_result_delivery.sql");
+                    .withInitScripts("db/review_task.sql",
+                            "db/review_history.sql",
+                            "db/review_result_delivery.sql",
+                            "db/custom_rules.sql",
+                            "db/custom_rules_alter.sql");
 
     static {
         MYSQL.start();

@@ -540,8 +540,9 @@ class ReviewStatisticsMySqlIT {
         jdbcTemplate.update("""
                 INSERT INTO review_task
                     (id, owner, repo, pr_number, commit_sha, status,
-                     retry_count, error_message, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, 'COMPLETED', 0, NULL, ?, ?)
+                     retry_count, error_message, rules_enabled_at_creation,
+                     created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, 'COMPLETED', 0, NULL, 0, ?, ?)
                 """, id, owner, repo, prNumber, commitSha,
                 timestamp(createdAt), timestamp(createdAt));
     }
@@ -554,8 +555,10 @@ class ReviewStatisticsMySqlIT {
                 INSERT INTO review_report
                     (id, task_id, commit_sha, ai_status, publish_status,
                      finding_count, published_comment_count,
-                     summary_comment_id, published_at, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+                     summary_comment_id, published_at, created_at, updated_at,
+                     rules_checked_count, rules_failed_count,
+                     rules_excluded_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, 0, 0, 0)
                 """, id, taskId, String.format("%040d", taskId),
                 aiStatus, publishStatus, findingCount,
                 publishedCommentCount, summaryCommentId,

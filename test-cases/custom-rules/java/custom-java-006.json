@@ -1,0 +1,57 @@
+{
+  "case_id": "custom-java-006",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/OrderService.java",
+    "code": "package demo;\n\nimport java.util.List;\n\nclass OrderService {\n    void load(List<Order> orders) {\n        for (Order order : orders) {\n            repository.findCustomer(order.getCustomerId());\n        }\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PERF-N1-001",
+      "rule_version": 1,
+      "category": "PERFORMANCE",
+      "severity": "MEDIUM",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid N+1 queries",
+      "description": "Queries inside a loop multiply round trips.",
+      "instruction": "Flag repository calls executed once per loop item.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "PERFORMANCE",
+      "severity": "MEDIUM",
+      "confidence": 0.9,
+      "rule_id": "CS-PERF-N1-001",
+      "title": "Avoid N+1 queries",
+      "file_path": "src/main/java/demo/OrderService.java",
+      "start_line": 8,
+      "end_line": 8,
+      "description": "Queries inside a loop multiply round trips.",
+      "reason": "Flag repository calls executed once per loop item.",
+      "suggestion": "Follow the rule guidance.",
+      "references": []
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-PERF-N1-001",
+      "category": "PERFORMANCE",
+      "severity": "MEDIUM",
+      "file_path": "src/main/java/demo/OrderService.java",
+      "start_line": 8,
+      "end_line": 8,
+      "description": "Repository call inside a loop"
+    }
+  ],
+  "negative": false,
+  "notes": ""
+}

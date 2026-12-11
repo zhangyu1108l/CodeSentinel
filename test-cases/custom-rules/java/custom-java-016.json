@@ -1,0 +1,32 @@
+{
+  "case_id": "custom-java-016",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/PathConflict.java",
+    "code": "package demo;\n\nclass PathConflict {\n    void run() {\n        System.out.println(\"ok\");\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-API-PATH-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/api/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "API-only rule",
+      "description": "This rule only applies below src/api.",
+      "instruction": "Flag API-specific patterns.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Path glob does not match; execution must be SKIPPED."
+}

@@ -1,0 +1,34 @@
+{
+  "case_id": "custom-python-013",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/safe_sql.py",
+    "code": "import sqlite3\n\n\ndef find(connection: sqlite3.Connection, name: str) -> list:\n    cursor = connection.cursor()\n    cursor.execute(\"SELECT * FROM users WHERE name = ?\", (name,))\n    return cursor.fetchall()\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-SEC-SQL-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid SQL injection",
+      "description": "User input is concatenated into SQL.",
+      "instruction": "Flag SQL text built by concatenating untrusted input.",
+      "pattern": null,
+      "references": [
+        "CWE-89"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Parameterized query: SQLi lookalike but safe."
+}

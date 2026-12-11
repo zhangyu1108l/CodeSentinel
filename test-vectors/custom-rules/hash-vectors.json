@@ -1,0 +1,110 @@
+{
+  "format_version": "v1",
+  "description": "Canonical rule hash vectors (REV 3 §8.4). Both the Java RuleCanonicalizer and the Python implementation must reproduce every canonical text and hash byte-for-byte.",
+  "vectors": [
+    {
+      "name": "empty",
+      "items": [],
+      "canonical": "v1\n",
+      "hash": "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf"
+    },
+    {
+      "name": "single-basic",
+      "items": [
+        {
+          "rule_key": "PROJ-AUTH-001",
+          "rule_version": 3,
+          "category": "SECURITY",
+          "severity": "HIGH",
+          "languages": [
+            "JAVA"
+          ],
+          "path_globs": [
+            "**/*Controller.java"
+          ],
+          "detection_type": "PROMPT",
+          "title": "Controllers must authorize",
+          "description": "Every handler must check.",
+          "instruction": "Flag handlers without a check.",
+          "pattern": null,
+          "references": [
+            "PROJECT-SEC-3"
+          ]
+        }
+      ],
+      "canonical": "v1\nPROJ-AUTH-001\t3\tSECURITY\tHIGH\tJAVA\t**/*Controller.java\tPROMPT\tControllers must authorize\tEvery handler must check.\tFlag handlers without a check.\t\tPROJECT-SEC-3\n",
+      "hash": "d54ca12a54f8859f6555bf8b1de40985f8c0c003639076890d2a633b5e93d569"
+    },
+    {
+      "name": "escaping-and-sorting",
+      "items": [
+        {
+          "rule_key": "PROJ-LOG-002",
+          "rule_version": 1,
+          "category": "QUALITY",
+          "severity": "LOW",
+          "languages": [
+            "JAVA",
+            "PYTHON"
+          ],
+          "path_globs": [],
+          "detection_type": "PROMPT",
+          "title": "Log\twith\ttabs",
+          "description": "line1\nline2",
+          "instruction": "back\\slash",
+          "pattern": null,
+          "references": []
+        },
+        {
+          "rule_key": "PROJ-AUTH-001",
+          "rule_version": 3,
+          "category": "SECURITY",
+          "severity": "HIGH",
+          "languages": [
+            "JAVA"
+          ],
+          "path_globs": [
+            "**/*Controller.java"
+          ],
+          "detection_type": "PROMPT",
+          "title": "Controllers must authorize",
+          "description": "Every handler must check.",
+          "instruction": "Flag handlers without a check.",
+          "pattern": null,
+          "references": [
+            "PROJECT-SEC-3"
+          ]
+        }
+      ],
+      "canonical": "v1\nPROJ-AUTH-001\t3\tSECURITY\tHIGH\tJAVA\t**/*Controller.java\tPROMPT\tControllers must authorize\tEvery handler must check.\tFlag handlers without a check.\t\tPROJECT-SEC-3\nPROJ-LOG-002\t1\tQUALITY\tLOW\tJAVA,PYTHON\t\tPROMPT\tLog\\twith\\ttabs\tline1\\nline2\tback\\\\slash\t\t\n",
+      "hash": "c6d6f82f19cc7aa6d0e00460b5d23c498eb04b95d7319729b6e78b8845ce4d0b"
+    },
+    {
+      "name": "unicode-nfc",
+      "items": [
+        {
+          "rule_key": "PROJ-UNI-003",
+          "rule_version": 3,
+          "category": "SECURITY",
+          "severity": "HIGH",
+          "languages": [
+            "JAVA"
+          ],
+          "path_globs": [
+            "**/*Controller.java"
+          ],
+          "detection_type": "PROMPT",
+          "title": "Café rule",
+          "description": "naïve",
+          "instruction": "Flag handlers without a check.",
+          "pattern": null,
+          "references": [
+            "PROJECT-SEC-3"
+          ]
+        }
+      ],
+      "canonical": "v1\nPROJ-UNI-003\t3\tSECURITY\tHIGH\tJAVA\t**/*Controller.java\tPROMPT\tCafé rule\tnaïve\tFlag handlers without a check.\t\tPROJECT-SEC-3\n",
+      "hash": "15fca84c0e9e7a445e9b62deb0aa9a3948b449bac33c87bb4bd9e3abcea91735"
+    }
+  ]
+}

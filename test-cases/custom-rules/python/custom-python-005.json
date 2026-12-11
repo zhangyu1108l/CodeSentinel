@@ -1,0 +1,57 @@
+{
+  "case_id": "custom-python-005",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/read_all.py",
+    "code": "def read_all(path: str) -> str:\n    handle = open(path, \"r\", encoding=\"utf-8\")\n    return handle.read()\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-BUG-RESOURCE-001",
+      "rule_version": 1,
+      "category": "BUG",
+      "severity": "MEDIUM",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Close files with a context manager",
+      "description": "Handles must be released.",
+      "instruction": "Flag open() calls without a with block.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "BUG",
+      "severity": "MEDIUM",
+      "confidence": 0.9,
+      "rule_id": "CS-PY-BUG-RESOURCE-001",
+      "title": "Close files with a context manager",
+      "file_path": "src/main/python/demo/read_all.py",
+      "start_line": 2,
+      "end_line": 2,
+      "description": "Handles must be released.",
+      "reason": "Flag open() calls without a with block.",
+      "suggestion": "Follow the rule guidance.",
+      "references": []
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-PY-BUG-RESOURCE-001",
+      "category": "BUG",
+      "severity": "MEDIUM",
+      "file_path": "src/main/python/demo/read_all.py",
+      "start_line": 2,
+      "end_line": 2,
+      "description": "File handle never closed"
+    }
+  ],
+  "negative": false,
+  "notes": ""
+}

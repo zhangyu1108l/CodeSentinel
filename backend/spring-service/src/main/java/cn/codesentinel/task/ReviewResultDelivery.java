@@ -58,6 +58,9 @@ public class ReviewResultDelivery {
     @Column(name = "publish_outcome_json", columnDefinition = "TEXT")
     private String publishOutcomeJson;
 
+    @Column(name = "rule_execution_json", columnDefinition = "LONGTEXT")
+    private String ruleExecutionJson;
+
     @Column(name = "received_at", nullable = false, updatable = false)
     private LocalDateTime receivedAt;
 
@@ -104,6 +107,24 @@ public class ReviewResultDelivery {
 
     public String getPublishOutcomeJson() {
         return publishOutcomeJson;
+    }
+
+    public String getRuleExecutionJson() {
+        return ruleExecutionJson;
+    }
+
+    /**
+     * Fills the rule execution replay buffer once. A different existing
+     * value is never overwritten; the caller has already rejected that
+     * conflict.
+     */
+    public void applyRuleExecutionJson(String ruleExecutionJson) {
+        if (this.ruleExecutionJson != null
+                && !this.ruleExecutionJson.equals(ruleExecutionJson)) {
+            throw new IllegalStateException(
+                    "rule execution payload is already recorded");
+        }
+        this.ruleExecutionJson = ruleExecutionJson;
     }
 
     public LocalDateTime getReceivedAt() {

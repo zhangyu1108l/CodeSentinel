@@ -21,15 +21,31 @@ public class ReviewTaskProducer {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Publishes one already-serialized outbox payload. The payload is
+     * written by {@link ReviewTaskService} in the task transaction, so
+     * this method only performs the Redis call.
+     */
+    public void publishPayload(String json) {
+        try {
+            redisTemplate.opsForList().rightPush(TASK_QUEUE_KEY, json);
+            log.info("Published task message to Redis: key={}", TASK_QUEUE_KEY);
+        } catch (Exception e) {
+            log.error("Failed to publish task message to Redis", e);
+            throw new RuntimeException("Failed to publish task to Redis", e);
+        }
+    }
+
     public void publish(ReviewTask task) {
         ReviewTaskMessage message = ReviewTaskMessage.from(task);
         try {
-            String json = objectMapper.writeValueAsString(message);
-            redisTemplate.opsForList().rightPush(TASK_QUEUE_KEY, json);
-            log.info("Published task to Redis: taskId={}, key={}", task.getId(), TASK_QUEUE_KEY);
+            publishPayload(objectMapper.writeValueAsString(message));
+        } catch (RuntimeException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("Failed to publish task {} to Redis", task.getId(), e);
-            throw new RuntimeException("Failed to publish task to Redis: " + task.getId(), e);
+            log.error("Failed to serialize task {} for Redis", task.getId(), e);
+            throw new RuntimeException("Failed to publish task to Redis: "
+                    + task.getId(), e);
         }
     }
 }

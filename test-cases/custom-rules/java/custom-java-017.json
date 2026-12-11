@@ -1,0 +1,34 @@
+{
+  "case_id": "custom-java-017",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/EnvConfig.java",
+    "code": "package demo;\n\nclass EnvConfig {\n    String password() {\n        return System.getenv(\"DB_PASSWORD\");\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-SECRET-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "CRITICAL",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "No hardcoded secrets",
+      "description": "Credentials must not be committed.",
+      "instruction": "Flag literal credentials in source.",
+      "pattern": null,
+      "references": [
+        "CWE-798"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Credential read from the environment: safe lookalike."
+}

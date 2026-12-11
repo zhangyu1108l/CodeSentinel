@@ -1,6 +1,7 @@
 package cn.codesentinel.prcontext;
 
 import cn.codesentinel.config.ReviewContextProperties;
+import cn.codesentinel.config.ReviewRulesProperties;
 import cn.codesentinel.github.FileContent;
 import cn.codesentinel.github.GithubApiException;
 import cn.codesentinel.github.GithubAuthService;
@@ -10,10 +11,13 @@ import cn.codesentinel.github.GithubPullRequestFilesClient;
 import cn.codesentinel.github.InstallationToken;
 import cn.codesentinel.github.PullRequest;
 import cn.codesentinel.github.PullRequestFile;
+import cn.codesentinel.rule.RulePayload;
+import cn.codesentinel.rule.RuleSnapshotService;
 import cn.codesentinel.task.ReviewTask;
 import cn.codesentinel.task.ReviewTaskService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -35,19 +39,40 @@ public class PrContextService {
     private final GithubPullRequestFilesClient pullRequestFilesClient;
     private final GithubFileContentClient fileContentClient;
     private final ReviewContextProperties properties;
+    private final ReviewRulesProperties rulesProperties;
+    private final RuleSnapshotService ruleSnapshotService;
 
+    /**
+     * Backwards-compatible constructor: rules are treated as disabled.
+     */
     public PrContextService(ReviewTaskService reviewTaskService,
                             GithubAuthService authService,
                             GithubPullRequestClient pullRequestClient,
                             GithubPullRequestFilesClient pullRequestFilesClient,
                             GithubFileContentClient fileContentClient,
                             ReviewContextProperties properties) {
+        this(reviewTaskService, authService, pullRequestClient,
+                pullRequestFilesClient, fileContentClient, properties, null,
+                null);
+    }
+
+    @Autowired
+    public PrContextService(ReviewTaskService reviewTaskService,
+                            GithubAuthService authService,
+                            GithubPullRequestClient pullRequestClient,
+                            GithubPullRequestFilesClient pullRequestFilesClient,
+                            GithubFileContentClient fileContentClient,
+                            ReviewContextProperties properties,
+                            ReviewRulesProperties rulesProperties,
+                            RuleSnapshotService ruleSnapshotService) {
         this.reviewTaskService = reviewTaskService;
         this.authService = authService;
         this.pullRequestClient = pullRequestClient;
         this.pullRequestFilesClient = pullRequestFilesClient;
         this.fileContentClient = fileContentClient;
         this.properties = properties;
+        this.rulesProperties = rulesProperties;
+        this.ruleSnapshotService = ruleSnapshotService;
     }
 
     public PrContextResponse buildContext(long taskId) {
@@ -71,9 +96,32 @@ public class PrContextService {
             files.add(toContextFile(changedFile, owner, repo, commitSha, token));
         }
 
-        log.info("PR context for task {} built: changedFiles={}, withContent={}",
+        // REV 3.2 D4: the task's frozen value is authoritative. A later
+        // global switch change must never hide an existing frozen snapshot.
+        boolean frozenEnabled = task.isRulesEnabledAtCreation();
+        boolean hasSnapshot = ruleSnapshotService != null
+                && ruleSnapshotService.hasSnapshot(taskId);
+        RulePayload rules = null;
+        boolean rulesEnabled;
+        if (hasSnapshot) {
+            if (!frozenEnabled) {
+                log.error("Rule snapshot exists for task {} but "
+                                + "rules_enabled_at_creation=false; "
+                                + "snapshot wins", taskId);
+            }
+            rulesEnabled = true;
+            rules = ruleSnapshotService.loadForPrContext(taskId, owner, repo);
+        } else {
+            // rules=null + enabled=true is synthesised as UNAVAILABLE +
+            // snapshot_missing by the Python gate; enabled=false + null is
+            // NOT_APPLICABLE. Both use the frozen value, not current config.
+            rulesEnabled = frozenEnabled;
+        }
+        log.info("PR context for task {} built: changedFiles={}, "
+                        + "withContent={}, rulesEnabled={}, ruleStatus={}",
                 taskId, files.size(),
-                files.stream().filter(PrContextFile::contentAvailable).count());
+                files.stream().filter(PrContextFile::contentAvailable).count(),
+                rulesEnabled, rules == null ? null : rules.status());
 
         return new PrContextResponse(
                 taskId,
@@ -85,7 +133,9 @@ public class PrContextService {
                 pullRequest.state(),
                 pullRequest.base().ref(),
                 pullRequest.head().ref(),
-                List.copyOf(files));
+                List.copyOf(files),
+                rulesEnabled,
+                rules);
     }
 
     private PrContextFile toContextFile(PullRequestFile file, String owner,

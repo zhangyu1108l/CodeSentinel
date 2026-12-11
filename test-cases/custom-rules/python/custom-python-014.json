@@ -1,0 +1,34 @@
+{
+  "case_id": "custom-python-014",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/safe_path.py",
+    "code": "from pathlib import Path\n\n\ndef read_file(base: Path, name: str) -> str:\n    candidate = (base / name).resolve()\n    if not candidate.is_relative_to(base.resolve()):\n        raise ValueError(\"outside base\")\n    return candidate.read_text(encoding=\"utf-8\")\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-SEC-PATH-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid path traversal",
+      "description": "Untrusted names are joined without check.",
+      "instruction": "Flag filesystem paths built from untrusted names.",
+      "pattern": null,
+      "references": [
+        "CWE-22"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Resolved path is confined: path traversal lookalike."
+}

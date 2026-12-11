@@ -312,3 +312,70 @@ class TestSubmitResultTokenSafety:
         )
         assert "Submitted review result" in log_text
         assert TOKEN not in log_text
+
+
+class TestTaskStatusCallbacks:
+    def test_mark_running_sends_internal_token(self, mock_post):
+        mock_post.return_value = make_response(200)
+
+        make_client().mark_running(7)
+
+        mock_post.assert_called_once_with(
+            "http://java.local:8080/api/tasks/7/running",
+            headers={INTERNAL_TOKEN_HEADER: TOKEN},
+            timeout=10,
+        )
+
+    def test_mark_completed_sends_internal_token(self, mock_post):
+        mock_post.return_value = make_response(200)
+
+        make_client().mark_completed(7)
+
+        mock_post.assert_called_once_with(
+            "http://java.local:8080/api/tasks/7/complete",
+            headers={INTERNAL_TOKEN_HEADER: TOKEN},
+            timeout=10,
+        )
+
+    def test_report_failure_sends_internal_token(self, mock_post):
+        mock_post.return_value = make_response(
+            200,
+            {"retry": False, "taskId": 7, "retryCount": 3, "status": "FAILED"},
+        )
+
+        outcome = make_client().report_failure(7, "handler error")
+
+        assert outcome["status"] == "FAILED"
+        mock_post.assert_called_once_with(
+            "http://java.local:8080/api/tasks/7/failure",
+            json={"errorMessage": "handler error"},
+            headers={INTERNAL_TOKEN_HEADER: TOKEN},
+            timeout=10,
+        )
+
+    @pytest.mark.parametrize(
+        ("method", "args"),
+        [
+            ("mark_running", (7,)),
+            ("mark_completed", (7,)),
+            ("report_failure", (7, "handler error")),
+        ],
+    )
+    @pytest.mark.parametrize("token", ["", "   "], ids=["missing", "blank"])
+    def test_missing_token_fails_before_request(
+        self, mock_post, caplog, method, args, token
+    ):
+        client = make_client(internal_token=token)
+
+        with caplog.at_level(
+            logging.ERROR, logger="codesentinel-ai.java_client"
+        ):
+            with pytest.raises(ResultSubmitConfigurationError):
+                getattr(client, method)(*args)
+
+        mock_post.assert_not_called()
+        log_text = "\n".join(
+            record.getMessage() for record in caplog.records
+        )
+        assert "not configured" in log_text
+        assert TOKEN not in log_text

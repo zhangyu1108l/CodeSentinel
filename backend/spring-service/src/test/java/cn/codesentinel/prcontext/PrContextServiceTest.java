@@ -1,6 +1,7 @@
 package cn.codesentinel.prcontext;
 
 import cn.codesentinel.config.ReviewContextProperties;
+import cn.codesentinel.config.ReviewRulesProperties;
 import cn.codesentinel.github.FileContent;
 import cn.codesentinel.github.GithubApiException;
 import cn.codesentinel.github.GithubAuthService;
@@ -10,6 +11,8 @@ import cn.codesentinel.github.GithubPullRequestFilesClient;
 import cn.codesentinel.github.InstallationToken;
 import cn.codesentinel.github.PullRequest;
 import cn.codesentinel.github.PullRequestFile;
+import cn.codesentinel.rule.RulePayload;
+import cn.codesentinel.rule.RuleSnapshotService;
 import cn.codesentinel.task.ReviewTask;
 import cn.codesentinel.task.ReviewTaskService;
 import cn.codesentinel.task.TaskNotFoundException;
@@ -298,5 +301,145 @@ class PrContextServiceTest {
                 .thenThrow(new TaskNotFoundException(99L));
 
         assertThrows(TaskNotFoundException.class, () -> service.buildContext(99L));
+    }
+
+    @Test
+    void shouldNotReadSnapshotWhenRulesAreDisabled() {
+        stubTaskAndPullRequest();
+        when(pullRequestFilesClient.getChangedFiles(OWNER, REPO, PR_NUMBER, TOKEN))
+                .thenReturn(List.of());
+        RuleSnapshotService snapshotService = mock(RuleSnapshotService.class);
+        PrContextService rulesService = new PrContextService(
+                reviewTaskService, authService, pullRequestClient,
+                pullRequestFilesClient, fileContentClient,
+                new ReviewContextProperties(50, 262_144, 5,
+                        List.of("java", "py")),
+                new ReviewRulesProperties(false, "token", 0, 0, 0, 0, 0, 0,
+                        0, 0),
+                snapshotService);
+
+        PrContextResponse response = rulesService.buildContext(TASK_ID);
+
+        assertFalse(response.rulesEnabled());
+        assertNull(response.rules());
+        verify(snapshotService, never()).loadForPrContext(
+                anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void shouldExposeFrozenSnapshotWhenRulesAreEnabled() {
+        stubTaskAndPullRequest();
+        ReviewTask frozenTask = new ReviewTask(OWNER, REPO, PR_NUMBER,
+                COMMIT_SHA);
+        frozenTask.freezeRulesEnabledAtCreation(true);
+        when(reviewTaskService.getTaskById(TASK_ID)).thenReturn(frozenTask);
+        when(pullRequestFilesClient.getChangedFiles(OWNER, REPO, PR_NUMBER, TOKEN))
+                .thenReturn(List.of());
+        RuleSnapshotService snapshotService = mock(RuleSnapshotService.class);
+        RulePayload snapshot = new RulePayload(
+                1, 42L, TASK_ID, "owner/repo", "hash", "READY", null,
+                0, List.of(), List.of());
+        when(snapshotService.hasSnapshot(TASK_ID)).thenReturn(true);
+        when(snapshotService.loadForPrContext(TASK_ID, OWNER, REPO))
+                .thenReturn(snapshot);
+        PrContextService rulesService = new PrContextService(
+                reviewTaskService, authService, pullRequestClient,
+                pullRequestFilesClient, fileContentClient,
+                new ReviewContextProperties(50, 262_144, 5,
+                        List.of("java", "py")),
+                new ReviewRulesProperties(true, "token", 0, 0, 0, 0, 0, 0,
+                        0, 0),
+                snapshotService);
+
+        PrContextResponse response = rulesService.buildContext(TASK_ID);
+
+        assertTrue(response.rulesEnabled());
+        assertSame(snapshot, response.rules());
+    }
+
+    private PrContextService rulesService(boolean globalEnabled,
+                                          RuleSnapshotService snapshots) {
+        return new PrContextService(reviewTaskService, authService,
+                pullRequestClient, pullRequestFilesClient, fileContentClient,
+                new ReviewContextProperties(50, 262_144, 5,
+                        List.of("java", "py")),
+                new ReviewRulesProperties(globalEnabled, "token", 0, 0, 0, 0,
+                        0, 0, 0, 0),
+                snapshots);
+    }
+
+    private void stubFrozenTask(boolean frozenEnabled) {
+        ReviewTask task = new ReviewTask(OWNER, REPO, PR_NUMBER, COMMIT_SHA);
+        task.freezeRulesEnabledAtCreation(frozenEnabled);
+        when(reviewTaskService.getTaskById(TASK_ID)).thenReturn(task);
+        when(authService.getInstallationToken()).thenReturn(TOKEN);
+        when(pullRequestClient.getPullRequest(OWNER, REPO, PR_NUMBER, TOKEN))
+                .thenReturn(new PullRequest(PR_NUMBER, "title", "open",
+                        new PullRequest.Head(COMMIT_SHA, "feature/context"),
+                        new PullRequest.Base("main")));
+        when(pullRequestFilesClient.getChangedFiles(OWNER, REPO, PR_NUMBER,
+                TOKEN)).thenReturn(List.of());
+    }
+
+    @Test
+    void shouldIgnoreCurrentGlobalSwitchForFrozenSnapshot() {
+        stubFrozenTask(true);
+        RuleSnapshotService snapshots = mock(RuleSnapshotService.class);
+        RulePayload snapshot = new RulePayload(1, 42L, TASK_ID, "owner/repo",
+                "hash", "READY", null, 0, List.of(), List.of());
+        when(snapshots.hasSnapshot(TASK_ID)).thenReturn(true);
+        when(snapshots.loadForPrContext(TASK_ID, OWNER, REPO))
+                .thenReturn(snapshot);
+
+        PrContextResponse response = rulesService(false, snapshots)
+                .buildContext(TASK_ID);
+
+        assertTrue(response.rulesEnabled());
+        assertSame(snapshot, response.rules());
+    }
+
+    @Test
+    void shouldReportEnabledWithNullRulesWhenFrozenButSnapshotMissing() {
+        stubFrozenTask(true);
+        RuleSnapshotService snapshots = mock(RuleSnapshotService.class);
+        when(snapshots.hasSnapshot(TASK_ID)).thenReturn(false);
+
+        PrContextResponse response = rulesService(false, snapshots)
+                .buildContext(TASK_ID);
+
+        assertTrue(response.rulesEnabled());
+        assertNull(response.rules());
+        verify(snapshots, never()).loadForPrContext(
+                anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void shouldExposeSnapshotEvenWhenTaskFlagIsFalse() {
+        stubFrozenTask(false);
+        RuleSnapshotService snapshots = mock(RuleSnapshotService.class);
+        RulePayload snapshot = new RulePayload(1, 42L, TASK_ID, "owner/repo",
+                "hash", "DEGRADED", null, 0, List.of(), List.of());
+        when(snapshots.hasSnapshot(TASK_ID)).thenReturn(true);
+        when(snapshots.loadForPrContext(TASK_ID, OWNER, REPO))
+                .thenReturn(snapshot);
+
+        PrContextResponse response = rulesService(false, snapshots)
+                .buildContext(TASK_ID);
+
+        assertTrue(response.rulesEnabled());
+        assertSame(snapshot, response.rules());
+    }
+
+    @Test
+    void shouldStayNotApplicableWhenFrozenFalseWithoutSnapshot() {
+        stubFrozenTask(false);
+        RuleSnapshotService snapshots = mock(RuleSnapshotService.class);
+        when(snapshots.hasSnapshot(TASK_ID)).thenReturn(false);
+
+        PrContextResponse response = rulesService(true, snapshots)
+                .buildContext(TASK_ID);
+
+        assertFalse(response.rulesEnabled());
+        assertNull(response.rules());
     }
 }

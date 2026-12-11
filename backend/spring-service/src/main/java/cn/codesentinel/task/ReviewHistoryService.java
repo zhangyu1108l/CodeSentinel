@@ -254,7 +254,8 @@ public class ReviewHistoryService {
                 item.finding().title(), item.finding().filePath(),
                 item.finding().startLine(), item.finding().endLine(),
                 item.finding().description(), item.finding().reason(),
-                item.finding().suggestion(), item.referencesJson());
+                item.finding().suggestion(), item.referencesJson(),
+                item.finding().ruleSource(), item.finding().ruleVersion());
         try {
             findingRepository.saveAndFlush(row);
         } catch (DataIntegrityViolationException error) {
@@ -371,7 +372,11 @@ public class ReviewHistoryService {
                 && Objects.equals(existing.getSuggestion(),
                         finding.suggestion())
                 && Objects.equals(existing.getReferencesJson(),
-                        item.referencesJson());
+                        item.referencesJson())
+                && Objects.equals(existing.getRuleSource(),
+                        finding.ruleSource())
+                && Objects.equals(existing.getRuleVersion(),
+                        finding.ruleVersion());
     }
 
     private static void requireMatchingFindingCount(ReviewReport report,

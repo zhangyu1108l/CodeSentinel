@@ -1,0 +1,57 @@
+{
+  "case_id": "custom-python-006",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/parse.py",
+    "code": "def parse(value: str) -> int:\n    try:\n        return int(value)\n    except ValueError:\n        pass\n    return 0\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-QUAL-EXC-001",
+      "rule_version": 1,
+      "category": "QUALITY",
+      "severity": "LOW",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Do not swallow exceptions",
+      "description": "Empty except blocks hide failures.",
+      "instruction": "Flag except blocks that only pass.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "QUALITY",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "rule_id": "CS-PY-QUAL-EXC-001",
+      "title": "Do not swallow exceptions",
+      "file_path": "src/main/python/demo/parse.py",
+      "start_line": 4,
+      "end_line": 5,
+      "description": "Empty except blocks hide failures.",
+      "reason": "Flag except blocks that only pass.",
+      "suggestion": "Follow the rule guidance.",
+      "references": []
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-PY-QUAL-EXC-001",
+      "category": "QUALITY",
+      "severity": "LOW",
+      "file_path": "src/main/python/demo/parse.py",
+      "start_line": 4,
+      "end_line": 5,
+      "description": "Swallowed exception"
+    }
+  ],
+  "negative": false,
+  "notes": ""
+}

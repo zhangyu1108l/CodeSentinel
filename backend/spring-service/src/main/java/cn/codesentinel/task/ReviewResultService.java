@@ -1,13 +1,19 @@
 package cn.codesentinel.task;
 
 import cn.codesentinel.persistence.UniqueKeyViolationClassifier;
+import cn.codesentinel.rule.RuleExecutionService;
+import cn.codesentinel.rule.RuleFindingValidator;
+import cn.codesentinel.rule.dto.RuleExecutionPayload;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -91,17 +97,36 @@ public class ReviewResultService {
     private final ObjectMapper objectMapper;
     private final ReviewResultPublishService publishService;
     private final ReviewHistoryService historyService;
+    private final RuleFindingValidator ruleFindingValidator;
+    private final RuleExecutionService ruleExecutionService;
+    private final RuleResultPersistenceService rulePersistenceService;
 
     public ReviewResultService(ReviewTaskService reviewTaskService,
                                ReviewResultDeliveryRepository repository,
                                ObjectMapper objectMapper,
                                ReviewResultPublishService publishService,
                                ReviewHistoryService historyService) {
+        this(reviewTaskService, repository, objectMapper, publishService,
+                historyService, null, null, null);
+    }
+
+    @Autowired
+    public ReviewResultService(ReviewTaskService reviewTaskService,
+                               ReviewResultDeliveryRepository repository,
+                               ObjectMapper objectMapper,
+                               ReviewResultPublishService publishService,
+                               ReviewHistoryService historyService,
+                               RuleFindingValidator ruleFindingValidator,
+                               RuleExecutionService ruleExecutionService,
+                               RuleResultPersistenceService rulePersistenceService) {
         this.reviewTaskService = reviewTaskService;
         this.repository = repository;
         this.objectMapper = objectMapper;
         this.publishService = publishService;
         this.historyService = historyService;
+        this.ruleFindingValidator = ruleFindingValidator;
+        this.ruleExecutionService = ruleExecutionService;
+        this.rulePersistenceService = rulePersistenceService;
     }
 
     public ReviewResultResponse receiveResult(Long taskId,
@@ -113,13 +138,69 @@ public class ReviewResultService {
                     409, "commitSha does not match the review task");
         }
 
+        if (ruleFindingValidator != null) {
+            ruleFindingValidator.validate(taskId, task.getOwner(),
+                    task.getRepo(), request.findings());
+        }
+        RuleExecutionService.ValidatedExecution execution = null;
+        String ruleExecutionJson = null;
+        if (request.ruleExecution() != null) {
+            if (ruleExecutionService == null) {
+                throw new IllegalStateException(
+                        "rule execution support is not configured");
+            }
+            execution = ruleExecutionService.validate(taskId,
+                    task.getOwner(), task.getRepo(),
+                    task.isRulesEnabledAtCreation(),
+                    request.ruleExecution(), request.findings());
+            if (!execution.allowsReviewStatus(request.status())) {
+                throw new ReviewResultRejectedException(422,
+                        "review status must be DEGRADED for this rule "
+                                + "execution");
+            }
+            ruleExecutionJson = serializeRuleExecution(
+                    request.ruleExecution());
+        } else if (task.isRulesEnabledAtCreation()
+                || (ruleExecutionService != null
+                    && ruleExecutionService.hasFrozenSnapshot(taskId))) {
+            throw new ReviewResultRejectedException(422,
+                    "rule_execution is required for a task with rules "
+                            + "enabled at creation or a frozen snapshot");
+        } else if (requiresRuleExecution(request.findings())) {
+            throw new ReviewResultRejectedException(422,
+                    "rule_execution is required for attributed findings");
+        }
+
         String findingsJson = serializeFindings(request.findings());
         ReviewResultDelivery existing = repository
                 .findByTaskIdAndCommitSha(taskId, request.commitSha())
                 .orElse(null);
         if (existing != null) {
             return duplicateOrConflict(task, existing, request.status(),
-                    findingsJson);
+                    findingsJson, ruleExecutionJson, execution);
+        }
+
+        if (ruleExecutionJson != null) {
+            try {
+                ReviewResultDelivery saved = rulePersistenceService
+                        .persistFirst(task, request, findingsJson,
+                                ruleExecutionJson, execution);
+                log.info("Stored rule-aware review result for task {} "
+                                + "commit {}: status={}, findings={}",
+                        taskId, request.commitSha(), request.status(),
+                        request.findings().size());
+                return publishFirstReceipt(task, saved, true);
+            } catch (RuleResultPersistenceService
+                    .ConcurrentDeliveryException error) {
+                log.warn("Concurrent duplicate rule-aware result delivery for "
+                        + "task {} commit {}", taskId, request.commitSha());
+                ReviewResultDelivery other = repository
+                        .findByTaskIdAndCommitSha(taskId, request.commitSha())
+                        .orElseThrow(() -> new IllegalStateException(
+                                "concurrent delivery row disappeared", error));
+                return duplicateOrConflict(task, other, request.status(),
+                        findingsJson, ruleExecutionJson, execution);
+            }
         }
 
         ReviewResultDelivery delivery = new ReviewResultDelivery(
@@ -138,14 +219,21 @@ public class ReviewResultService {
             return repository
                     .findByTaskIdAndCommitSha(taskId, request.commitSha())
                     .map(other -> duplicateOrConflict(task, other,
-                            request.status(), findingsJson))
+                            request.status(), findingsJson, null, null))
                     .orElseThrow(() -> e);
         }
         log.info(
                 "Stored review result for task {} commit {}: status={}, findings={}",
                 taskId, request.commitSha(), request.status(),
                 request.findings().size());
-        return publishFirstReceipt(task, saved);
+        return publishFirstReceipt(task, saved, false);
+    }
+
+    private static boolean requiresRuleExecution(
+            List<ReviewResultFinding> findings) {
+        return findings.stream().anyMatch(finding -> finding != null
+                && finding.ruleSource() != null
+                && !finding.ruleSource().isBlank());
     }
 
     /**
@@ -158,8 +246,11 @@ public class ReviewResultService {
      * back).
      */
     private ReviewResultResponse publishFirstReceipt(ReviewTask task,
-                                                     ReviewResultDelivery saved) {
-        ensureHistorySafely(task, saved);
+                                                     ReviewResultDelivery saved,
+                                                     boolean historyWritten) {
+        if (!historyWritten) {
+            ensureHistorySafely(task, saved);
+        }
         ReviewResultPublishResult publishResult =
                 publishService.publish(task, saved);
         saved.recordPublishOutcome(publishResult.status(),
@@ -217,15 +308,40 @@ public class ReviewResultService {
         return error.getClass().getSimpleName();
     }
 
-    private ReviewResultResponse duplicateOrConflict(ReviewTask task,
-                                                     ReviewResultDelivery existing,
-                                                     String requestStatus,
-                                                     String findingsJson) {
+    private ReviewResultResponse duplicateOrConflict(
+            ReviewTask task, ReviewResultDelivery existing,
+            String requestStatus, String findingsJson,
+            String ruleExecutionJson,
+            RuleExecutionService.ValidatedExecution execution) {
         if (!existing.getAiStatus().equals(requestStatus)
                 || !existing.getFindingsJson().equals(findingsJson)) {
             throw new ReviewResultRejectedException(409,
                     "a different result already exists for this task and "
                             + "commit");
+        }
+        if (ruleExecutionJson != null
+                && existing.getRuleExecutionJson() == null) {
+            if (rulePersistenceService == null || execution == null) {
+                throw new IllegalStateException(
+                        "rule execution support is not configured");
+            }
+            rulePersistenceService.fillMissingExecution(task, existing,
+                    ruleExecutionJson, execution);
+            existing = repository
+                    .findByTaskIdAndCommitSha(task.getId(),
+                            existing.getCommitSha())
+                    .orElse(existing);
+        } else if (ruleExecutionJson != null
+                && !sameRuleExecution(
+                existing.getRuleExecutionJson(), ruleExecutionJson)) {
+            throw new ReviewResultRejectedException(409,
+                    "a different rule execution result already exists for "
+                            + "this task and commit");
+        } else if (ruleExecutionJson == null
+                && existing.getRuleExecutionJson() != null) {
+            throw new ReviewResultRejectedException(409,
+                    "the stored result includes rule execution data that is "
+                            + "missing from this delivery");
         }
         ensureHistorySafely(task, existing);
         ensurePublishHistorySafely(task, existing);
@@ -237,6 +353,67 @@ public class ReviewResultService {
                 existing.getCommitSha(), true,
                 existing.getPublishStatus().name(),
                 existing.getReceivedAt());
+    }
+
+    /**
+     * REV 3.2 D3: compare the semantic content of two rule execution
+     * payloads. Record and exclusion order is irrelevant; the exclusion
+     * identity is (rule_key, rule_version, reason) and source_rule_set_id
+     * must be present but is not part of the equality key. Duplicate
+     * triples and alternate orderings can never masquerade as the same
+     * result because the sorted lists keep every entry.
+     */
+    private boolean sameRuleExecution(String stored, String incoming) {
+        if (stored == null || incoming == null) {
+            return stored == null && incoming == null;
+        }
+        return semanticRuleExecutionKey(parseRuleExecution(stored))
+                .equals(semanticRuleExecutionKey(parseRuleExecution(incoming)));
+    }
+
+    private RuleExecutionPayload parseRuleExecution(String json) {
+        try {
+            return objectMapper.readValue(json, RuleExecutionPayload.class);
+        } catch (Exception error) {
+            throw new ReviewResultRejectedException(409,
+                    "stored rule execution is unreadable");
+        }
+    }
+
+    private String semanticRuleExecutionKey(RuleExecutionPayload payload) {
+        StringBuilder key = new StringBuilder();
+        key.append(payload.schemaVersion()).append('|')
+                .append(payload.snapshotId()).append('|')
+                .append(payload.status()).append('|');
+        RuleExecutionPayload.Totals totals = payload.totals();
+        if (totals == null) {
+            key.append("totals-missing");
+        } else {
+            key.append(totals.checkedCount()).append(',')
+                    .append(totals.skippedCount()).append(',')
+                    .append(totals.failedCount()).append(',')
+                    .append(totals.budgetExcludedCount());
+        }
+        List<String> records = new ArrayList<>();
+        for (RuleExecutionPayload.Record record : payload.records()) {
+            records.add(record.ruleKey() + "#" + record.ruleVersion() + "#"
+                    + record.status() + "#" + record.reason() + "#"
+                    + record.findingCount() + "#" + record.durationMs());
+        }
+        Collections.sort(records);
+        key.append("|records:").append(String.join(";", records));
+
+        List<String> exclusions = new ArrayList<>();
+        for (RuleExecutionPayload.Exclusion exclusion : payload.excluded()) {
+            if (exclusion.sourceRuleSetId() == null) {
+                return "invalid-exclusion-source";
+            }
+            exclusions.add(exclusion.ruleKey() + "#"
+                    + exclusion.ruleVersion() + "#" + exclusion.reason());
+        }
+        Collections.sort(exclusions);
+        key.append("|excluded:").append(String.join(";", exclusions));
+        return key.toString();
     }
 
     private void validateRequest(ReviewResultRequest request) {
@@ -327,6 +504,16 @@ public class ReviewResultService {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(
                     "Failed to serialize result findings", e);
+        }
+    }
+
+    private String serializeRuleExecution(
+            cn.codesentinel.rule.dto.RuleExecutionPayload payload) {
+        try {
+            return objectMapper.writeValueAsString(payload);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(
+                    "Failed to serialize rule execution payload", e);
         }
     }
 }

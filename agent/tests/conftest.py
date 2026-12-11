@@ -12,9 +12,18 @@ CODESENTINEL_DEEPSEEK_LIVE=1 (see tests/live_gates.py). Live static tool
 tests spawn local processes only and are not affected.
 """
 
+import os
 import socket
 
 import pytest
+
+# Settings validates the Java PrContext credential at import time. Every
+# test module may import app.config.settings during collection, so the
+# synthetic value must exist before that happens. It is never used to
+# reach a real service (outbound non-loopback requests are blocked below).
+os.environ.setdefault(
+    "JAVA_SERVICE_INTERNAL_TOKEN", "test-java-service-internal-token"
+)
 
 from tests.live_gates import deepseek_live_enabled
 

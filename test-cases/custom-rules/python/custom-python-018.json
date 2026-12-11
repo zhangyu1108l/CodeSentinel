@@ -1,0 +1,34 @@
+{
+  "case_id": "custom-python-018",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/env_config.py",
+    "code": "import os\n\n\ndef password() -> str:\n    return os.environ[\"DB_PASSWORD\"]\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-SEC-SECRET-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "CRITICAL",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "No hardcoded secrets",
+      "description": "Credentials must not be committed.",
+      "instruction": "Flag literal credentials in source.",
+      "pattern": null,
+      "references": [
+        "CWE-798"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Credential read from the environment: safe lookalike."
+}

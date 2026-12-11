@@ -1,0 +1,61 @@
+{
+  "case_id": "custom-python-008",
+  "language": "python",
+  "source": {
+    "file_path": "src/main/python/demo/run.py",
+    "code": "import os\n\n\ndef run(command: str) -> int:\n    return os.system(command)\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-PY-SEC-CMD-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "CRITICAL",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/python/**/*.py"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid command injection",
+      "description": "Shell commands must not include user input.",
+      "instruction": "Flag os.system or shell=True with untrusted input.",
+      "pattern": null,
+      "references": [
+        "CWE-78"
+      ]
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "rule_id": "CS-PY-SEC-CMD-001",
+      "title": "Avoid command injection",
+      "file_path": "src/main/python/demo/run.py",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "Shell commands must not include user input.",
+      "reason": "Flag os.system or shell=True with untrusted input.",
+      "suggestion": "Follow the rule guidance.",
+      "references": [
+        "CWE-78"
+      ]
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-PY-SEC-CMD-001",
+      "category": "SECURITY",
+      "severity": "CRITICAL",
+      "file_path": "src/main/python/demo/run.py",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "Shell command injection"
+    }
+  ],
+  "negative": false,
+  "notes": "Fixed output forges LOW severity; server must use CRITICAL."
+}

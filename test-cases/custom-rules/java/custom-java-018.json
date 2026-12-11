@@ -1,0 +1,49 @@
+{
+  "case_id": "custom-java-018",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/SafeQuery.java",
+    "code": "package demo;\n\nclass SafeQuery {\n    String find(String name) {\n        return \"SELECT * FROM users WHERE name = ?\";\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-SQL-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Avoid SQL injection",
+      "description": "User input is concatenated into SQL.",
+      "instruction": "Flag SQL text built by concatenating untrusted input.",
+      "pattern": null,
+      "references": [
+        "CWE-89"
+      ]
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "confidence": 0.5,
+      "rule_id": "CS-SEC-SQL-001",
+      "title": "Avoid SQL injection",
+      "file_path": "src/main/java/demo/SafeQuery.java",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "The model claims concatenation although a placeholder is used.",
+      "reason": "Fixed false positive for the FPR metric.",
+      "suggestion": "No action.",
+      "references": []
+    }
+  ],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Safe placeholder query with a deliberate model FP."
+}

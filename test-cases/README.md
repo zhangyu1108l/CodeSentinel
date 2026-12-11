@@ -1,23 +1,28 @@
-# Evaluation cases (Phase 8.8)
+# Evaluation cases (Phase 8.8 + Phase 12.6-D)
 
 Curated, minimal review-quality cases shared by the Java and Python
 review pipelines. They exist to measure review quality (Precision /
-Recall / false positive share / rule match) before any production switch;
-**no quality threshold is defined anywhere in the repository** and no
-case may be interpreted as a benchmark claim.
+Recall / false positive share / rule match) before any production switch.
+
+The Phase 8.8 base cases define no threshold. `custom-rules/` is a
+separate Phase 12.6-D corpus with its own schema, deterministic fake
+model output and explicit acceptance thresholds; it is never parsed by
+the base (Phase 8.8) loader.
 
 ## Layout
 
 ```
 test-cases/
-  <language>/<category>/<case>.json
+  <language>/<category>/<case>.json     # Phase 8.8 base cases
+  custom-rules/<language>/<case>.json   # Phase 12.6-D custom-rule corpus
 ```
 
 - `language`: `java` or `python`
-- `category`: `bug` / `security` / `performance` / `quality` directories
-  (case field values are `BUG` / `SECURITY` / `PERFORMANCE` / `QUALITY`)
+- `category` (base cases): `bug` / `security` / `performance` / `quality`
+  directories (case field values are `BUG` / `SECURITY` / `PERFORMANCE` /
+  `QUALITY`)
 
-## Case format
+## Base case format (Phase 8.8)
 
 ```json
 {
@@ -70,7 +75,7 @@ and no tool runs.
 - `rule_match_rate = rule matches / TP` (rule matches are counted
   separately; None when TP is 0)
 
-## Usage (development only, no online calls)
+## Base usage (development only, no online calls)
 
 ```python
 from app.evaluation.loader import load_cases
@@ -80,6 +85,28 @@ cases = load_cases()
 metrics = evaluate_cases(cases, predictions)  # predictions produced offline
 ```
 
-Replaying real reviewer outputs against these cases (recorded fixtures or
-an explicit live run) is the next evaluation step; this phase only
-provides the format, loader and metric calculation.
+## Custom-rule corpus (Phase 12.6-D)
+
+Each `custom-rules` case freezes its own PROMPT rule fixtures, one source
+file, the fixed finding list a fake model returns and the human
+annotation (`expected_findings`). `negative: true` marks a safe lookalike
+with an empty expected list. Running a case goes through the real
+Phase 12.5 pipeline and the fixed fake LLM; nothing calls the network.
+
+```bash
+cd agent
+python -m app.evaluation.run_custom_rules
+```
+
+Acceptance thresholds (`app/evaluation/custom_rules.py`):
+
+- Precision >= 0.80
+- Recall >= 0.70
+- False Positive Rate <= 0.20 (negative cases with at least one FP /
+  negative cases)
+- Line Localization >= 0.80 (identity matches with intersecting lines /
+  identity matches, where identity ignores lines)
+- Rule Match >= 0.80 (TP with the expected rule id / TP)
+- Duplicate Rate = 0 (duplicate reported findings / reported findings)
+
+The terminal report is the only output; no Markdown report is written.
