@@ -1,0 +1,47 @@
+{
+  "case_id": "pattern-java-007",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/PatternExamples.java",
+    "code": "package demo;\n\nclass PatternExamples {\n    void read(javax.servlet.http.HttpServletRequest request) {\n        String name = request.getParameter(\"name\");\n        String safe = \"constant\";\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-PY-PARAM-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PATTERN",
+      "title": "Python request parameter read",
+      "description": "Request parameters must be validated before use.",
+      "instruction": "Confirm that the candidate request parameter read is validated.",
+      "pattern": "getParameter\\(",
+      "references": []
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "confidence": 0.9,
+      "rule_id": "CS-SEC-PY-PARAM-001",
+      "title": "Unexecuted rule claim",
+      "file_path": "src/main/java/demo/PatternExamples.java",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "The rule never executed in this task.",
+      "reason": "A skipped rule cannot produce a CUSTOM finding.",
+      "suggestion": "Do not report skipped rules.",
+      "references": []
+    }
+  ],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Unexecuted-rule finding is rejected, never downgraded to AI."
+}

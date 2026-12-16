@@ -261,6 +261,44 @@ class RuleExecutionServiceTest {
     }
 
     @Test
+    void shouldTreatPatternSkippedReasonsAsComplete() {
+        when(snapshotService.getSnapshotResponse(TASK_ID))
+                .thenReturn(snapshot(List.of(item("A-001", 1),
+                        item("B-002", 1)), List.of()));
+
+        RuleExecutionService.ValidatedExecution execution =
+                service.validate(TASK_ID, payload(1, "COMPLETE",
+                        List.of(record("A-001", 1, "SKIPPED", "NO_MATCH", 0),
+                                record("B-002", 1, "SKIPPED",
+                                        "CONTENT_UNAVAILABLE", 0)),
+                        totals(0, 2, 0, 0), List.of()), List.of());
+
+        assertEquals(RuleExecutionTaskStatus.COMPLETE, execution.status());
+        assertEquals("COMPLETED", execution.expectedReviewStatus());
+    }
+
+    @Test
+    void shouldTreatPatternFailedReasonsAsPartial() {
+        for (String reason : List.of("PATTERN_COMPILE_ERROR",
+                "PATTERN_TIMEOUT", "PATTERN_BUDGET_EXCEEDED")) {
+            when(snapshotService.getSnapshotResponse(TASK_ID))
+                    .thenReturn(snapshot(List.of(item("A-001", 1),
+                            item("B-002", 1)), List.of()));
+
+            RuleExecutionService.ValidatedExecution execution =
+                    service.validate(TASK_ID, payload(1, "PARTIAL",
+                            List.of(record("A-001", 1, "FAILED", reason, 0),
+                                    record("B-002", 1, "CHECKED", null, 0)),
+                            totals(1, 0, 1, 0), List.of()), List.of());
+
+            assertEquals(RuleExecutionTaskStatus.PARTIAL, execution.status(),
+                    reason);
+            assertEquals("DEGRADED", execution.expectedReviewStatus(),
+                    reason);
+        }
+    }
+
+    @Test
     void shouldRejectPartialWithoutFailureOrExclusion() {
         when(snapshotService.getSnapshotResponse(TASK_ID))
                 .thenReturn(snapshot(List.of(item("A-001", 1)), List.of()));

@@ -1,0 +1,34 @@
+{
+  "case_id": "pattern-java-002",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/SafeRequest.java",
+    "code": "package demo;\n\nclass SafeRequest {\n    String read() {\n        return \"constant\";\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-PARAM-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PATTERN",
+      "title": "Request parameter read",
+      "description": "Request parameters must be validated before use.",
+      "instruction": "Confirm that the candidate request parameter read is validated.",
+      "pattern": "getParameter\\(",
+      "references": [
+        "CWE-20"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "No match: the scanner submits no candidate and the answer is empty."
+}

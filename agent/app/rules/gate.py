@@ -201,7 +201,22 @@ def _validate_items(payload: RulePayload) -> bool | str:
         ):
             return RuleUnavailableReason.INVALID_SNAPSHOT.value
 
-        if item.detection_type is RuleDetectionType.PATTERN or item.pattern:
+        if item.detection_type is RuleDetectionType.PROMPT:
+            if item.pattern is not None:
+                # A PROMPT rule never carries a pattern; the Java write path
+                # stores null.  Keep the historical reason code for this
+                # snapshot-shape violation.
+                return RuleUnavailableReason.RULE_TYPE_UNSUPPORTED.value
+        elif item.detection_type is RuleDetectionType.PATTERN:
+            # The gate reuses the exact shared Java/Python dialect check but
+            # does not execute the pattern.  A malformed item makes the whole
+            # snapshot unusable; per-rule execution failures are reported by
+            # the scanner instead.
+            from app.rules.pattern import validate_pattern
+
+            if not validate_pattern(item.pattern).valid:
+                return RuleUnavailableReason.INVALID_SNAPSHOT.value
+        else:
             return RuleUnavailableReason.RULE_TYPE_UNSUPPORTED.value
         if item.instruction is None or not item.instruction.strip():
             return RuleUnavailableReason.INVALID_SNAPSHOT.value

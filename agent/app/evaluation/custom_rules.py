@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import copy
+import json
 import os
 import sys
 from collections.abc import Sequence
@@ -51,8 +52,14 @@ from app.evaluation.models import EvalLanguage, EvalSource, ExpectedFinding
 from app.rules.applicability import decide
 from app.rules.canonical import hash_items
 from app.rules.models import (
+    RuleDetectionType,
     RuleSpec,
     validate_rule_languages,
+)
+from app.rules.pattern import validate_pattern
+from app.rules.pattern_renderer import (
+    PATTERN_BLOCK_END,
+    PATTERN_BLOCK_START,
 )
 from app.schemas.code_context import (
     CodeContext,
@@ -61,7 +68,11 @@ from app.schemas.code_context import (
     FileStatus,
 )
 from app.schemas.pr_context import PrContext
-from app.schemas.review import ReviewFinding, ReviewTaskRequest
+from app.schemas.review import (
+    ReviewFinding,
+    ReviewTaskRequest,
+    RuleSource,
+)
 
 # The offline evaluator never calls the Java service, but settings validates
 # this credential at import time. A synthetic value keeps the CLI usable
@@ -110,6 +121,10 @@ class CustomRuleEvalCase(BaseModel):
     model_findings: list[ReviewFinding] = Field(default_factory=list)
     expected_findings: list[ExpectedFinding] = Field(default_factory=list)
     negative: bool = False
+    # Phase 13.0-E: explicit switch for the PATTERN scanner. None means
+    # "enabled when the case has a PATTERN rule"; a false value models a
+    # production task whose PATTERN switch was turned off after freezing.
+    pattern_enabled: bool | None = None
     notes: str = ""
 
     @field_validator("case_id")
@@ -145,11 +160,29 @@ class CustomRuleEvalCase(BaseModel):
 
         line_count = len(self.source.code.splitlines())
         for rule in self.rules:
-            if rule.detection_type.value != "PROMPT":
-                raise ValueError("custom-rule evaluation only supports PROMPT")
+            if rule.detection_type not in (
+                RuleDetectionType.PROMPT,
+                RuleDetectionType.PATTERN,
+            ):
+                raise ValueError(
+                    "custom-rule evaluation only supports PROMPT and PATTERN"
+                )
             if not validate_rule_languages(rule.languages):
                 raise ValueError(
                     f"rule {rule.rule_key} has invalid languages"
+                )
+            if not rule.instruction or not rule.instruction.strip():
+                raise ValueError(
+                    f"rule {rule.rule_key} must carry an instruction"
+                )
+            if rule.detection_type is RuleDetectionType.PATTERN:
+                if not validate_pattern(rule.pattern).valid:
+                    raise ValueError(
+                        f"rule {rule.rule_key} has an invalid PATTERN pattern"
+                    )
+            elif rule.pattern is not None:
+                raise ValueError(
+                    f"PROMPT rule {rule.rule_key} must not carry a pattern"
                 )
 
         for expected in self.expected_findings:
@@ -205,6 +238,9 @@ class CaseOutcome:
     review_status: str
     execution_status: str | None
     rule_records: tuple[tuple[str, str, str | None], ...] = ()
+    has_pattern: bool = False
+    candidates_submitted: int = 0
+    candidates_confirmed: int = 0
 
 
 class CustomRuleEvalReport(BaseModel):
@@ -231,6 +267,11 @@ class CustomRuleEvalReport(BaseModel):
     rule_match_rate: float | None = None
     duplicate_rate: float | None = None
     severity_match_rate: float | None = None
+    f1: float | None = None
+    pattern_cases: int = 0
+    candidates_submitted: int = 0
+    candidates_confirmed: int = 0
+    candidate_confirmation_rate: float | None = None
 
     def metric_value(self, name: str) -> float | None:
         return getattr(self, name)
@@ -291,6 +332,23 @@ class CustomRuleEvalReport(BaseModel):
                 f"  {labels[name]:<20} {shown:>9}  "
                 f"{operator} {threshold:.2f}  {status}"
             )
+        lines.append(
+            f"  {'F1':<20} "
+            f"{'undefined' if self.f1 is None else f'{self.f1:.4f}':>9}  "
+            "(informational)"
+        )
+        if self.pattern_cases:
+            confirmation = (
+                "undefined"
+                if self.candidate_confirmation_rate is None
+                else f"{self.candidate_confirmation_rate:.4f}"
+            )
+            lines.append(
+                f"  PATTERN cases={self.pattern_cases}, "
+                f"candidates submitted={self.candidates_submitted}, "
+                f"confirmed={self.candidates_confirmed}, "
+                f"candidate confirmation={confirmation}"
+            )
         lines.append("")
         failures = self.threshold_failures()
         lines.append("RESULT: PASS" if not failures else "RESULT: FAIL")
@@ -304,8 +362,10 @@ class _FixedLlm:
 
     def __init__(self, findings: Sequence[ReviewFinding]):
         self._findings = copy.deepcopy(list(findings))
+        self.last_messages: list[dict] = []
 
     async def generate_findings(self, messages) -> list[ReviewFinding]:
+        self.last_messages = copy.deepcopy(list(messages))
         return copy.deepcopy(self._findings)
 
 
@@ -317,6 +377,86 @@ class _FixedPrContextClient:
 
     async def fetch(self, task_id: int) -> PrContext:
         return self._context
+
+
+def _submitted_candidates(
+    messages: Sequence[dict],
+) -> tuple[tuple[str, int, str, int], ...]:
+    """Read the PATTERN candidates the fake model really received.
+
+    The evaluation parses the rendered ``<pattern_candidates>`` block
+    instead of trusting scanner counters: truncation and unsafe-rule
+    removal happen in the renderer, so the prompt is the only reliable
+    evidence of what reached the model.
+    """
+    text = "\n".join(
+        str(message.get("content", "")) for message in messages
+    )
+    start = text.find(PATTERN_BLOCK_START)
+    end = text.find(PATTERN_BLOCK_END, start + len(PATTERN_BLOCK_START))
+    if start < 0 or end < 0:
+        return ()
+    submitted: list[tuple[str, int, str, int]] = []
+    for line in text[start:end].splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        record = json.loads(line)
+        rule_key = record.get("rule_key")
+        rule_version = record.get("rule_version")
+        for candidate in record.get("candidates", []):
+            submitted.append(
+                (
+                    rule_key,
+                    rule_version,
+                    candidate.get("file_path"),
+                    candidate.get("line"),
+                )
+            )
+    return tuple(submitted)
+
+
+def _confirmed_candidates(
+    submitted: Sequence[tuple[str, int, str, int]],
+    findings: Sequence[ReviewFinding],
+) -> int:
+    """Count submitted candidates covered by an accepted PATTERN finding."""
+    confirmed = 0
+    for rule_key, rule_version, file_path, line in submitted:
+        if line is None:
+            continue
+        if any(
+            finding.rule_source is RuleSource.CUSTOM
+            and finding.rule_id == rule_key
+            and finding.rule_version == rule_version
+            and finding.file_path == file_path
+            and finding.start_line <= line <= finding.end_line
+            for finding in findings
+        ):
+            confirmed += 1
+    return confirmed
+
+
+def _has_pattern(case: CustomRuleEvalCase) -> bool:
+    return any(
+        rule.detection_type is RuleDetectionType.PATTERN for rule in case.rules
+    )
+
+
+def _synthetic_added_patch(code: str) -> tuple[str, int]:
+    """A complete added-file patch so the scanner sees every source line.
+
+    The corpus stores one source file and no diff. PATTERN execution only
+    scans changed head-side lines, so the evaluation task treats the whole
+    annotated sample as added code. This is a test fixture, not a production
+    diff parser change.
+    """
+    lines = code.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    body = "\n".join(f"+{line}" for line in lines)
+    patch = f"@@ -0,0 +1,{len(lines)} @@\n{body}\n"
+    return patch, len(lines)
 
 
 def _snapshot_payload(case: CustomRuleEvalCase) -> dict:
@@ -337,6 +477,13 @@ def _snapshot_payload(case: CustomRuleEvalCase) -> dict:
 
 
 def _pr_context(case: CustomRuleEvalCase) -> PrContext:
+    has_pattern = _has_pattern(case)
+    patch = None
+    additions = 0
+    status = "modified"
+    if has_pattern:
+        patch, additions = _synthetic_added_patch(case.source.code)
+        status = "added"
     return PrContext.model_validate(
         {
             "taskId": 1,
@@ -352,11 +499,11 @@ def _pr_context(case: CustomRuleEvalCase) -> PrContext:
                 {
                     "path": case.source.file_path,
                     "previousPath": None,
-                    "status": "modified",
-                    "additions": 0,
+                    "status": status,
+                    "additions": additions,
                     "deletions": 0,
-                    "changes": 0,
-                    "patch": None,
+                    "changes": additions,
+                    "patch": patch,
                     "blobUrl": None,
                     "content_available": True,
                     "content_truncated": False,
@@ -375,9 +522,15 @@ def run_case(case: CustomRuleEvalCase) -> CaseOutcome:
     os.environ.setdefault("JAVA_SERVICE_INTERNAL_TOKEN", _OFFLINE_JAVA_TOKEN)
     from app.services.review_service import ReviewService
 
+    llm = _FixedLlm(case.model_findings)
     service = ReviewService(
-        llm_service=_FixedLlm(case.model_findings),
+        llm_service=llm,
         pr_context_client=_FixedPrContextClient(_pr_context(case)),
+        pattern_enabled=(
+            _has_pattern(case)
+            if case.pattern_enabled is None
+            else case.pattern_enabled
+        ),
     )
     result = asyncio.run(
         service.review(
@@ -418,6 +571,7 @@ def run_case(case: CustomRuleEvalCase) -> CaseOutcome:
         if result.rule_execution is not None
         else ()
     )
+    submitted = _submitted_candidates(llm.last_messages)
     return CaseOutcome(
         case_id=case.case_id,
         negative=case.negative,
@@ -434,6 +588,11 @@ def run_case(case: CustomRuleEvalCase) -> CaseOutcome:
         review_status=result.status,
         execution_status=execution_status,
         rule_records=rule_records,
+        has_pattern=_has_pattern(case),
+        candidates_submitted=len(submitted),
+        candidates_confirmed=_confirmed_candidates(
+            submitted, result.findings
+        ),
     )
 
 
@@ -480,6 +639,29 @@ def aggregate_outcomes(
     severity_match_rate = (
         severity_matches / true_positives if true_positives else None
     )
+    f1 = (
+        None
+        if precision is None or recall is None
+        else (
+            0.0
+            if precision + recall == 0
+            else 2 * precision * recall / (precision + recall)
+        )
+    )
+    pattern_outcomes = [
+        outcome for outcome in outcomes if outcome.has_pattern
+    ]
+    candidates_submitted = sum(
+        outcome.candidates_submitted for outcome in pattern_outcomes
+    )
+    candidates_confirmed = sum(
+        outcome.candidates_confirmed for outcome in pattern_outcomes
+    )
+    candidate_confirmation_rate = (
+        candidates_confirmed / candidates_submitted
+        if candidates_submitted
+        else None
+    )
     return CustomRuleEvalReport(
         cases=len(outcomes),
         positive_cases=sum(1 for outcome in outcomes if not outcome.negative),
@@ -502,6 +684,11 @@ def aggregate_outcomes(
         rule_match_rate=rule_match_rate,
         duplicate_rate=duplicate_rate,
         severity_match_rate=severity_match_rate,
+        f1=f1,
+        pattern_cases=len(pattern_outcomes),
+        candidates_submitted=candidates_submitted,
+        candidates_confirmed=candidates_confirmed,
+        candidate_confirmation_rate=candidate_confirmation_rate,
     )
 
 

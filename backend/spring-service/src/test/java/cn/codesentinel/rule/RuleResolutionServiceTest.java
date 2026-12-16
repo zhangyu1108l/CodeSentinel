@@ -337,6 +337,56 @@ class RuleResolutionServiceTest {
     }
 
     @Test
+    void shouldResolvePatternRuleWhenPatternSwitchEnabled() {
+        service = new RuleResolutionService(bindingRepository,
+                ruleSetRepository, itemRepository, definitionRepository,
+                properties(50, 8_000, 10, true), new ObjectMapper());
+        RuleDefinition definition = patternDefinition(1L, "PROJ-PAT-001",
+                "execute\\s*\\(.*\\+.*\\)");
+        stubSingleDefinition(definition);
+
+        RuleResolutionService.Resolution resolution =
+                service.resolve(repository());
+
+        assertEquals(1, resolution.ruleCount());
+        assertEquals(RuleDetectionType.PATTERN,
+                resolution.items().get(0).detectionType());
+        assertEquals("execute\\s*\\(.*\\+.*\\)",
+                resolution.items().get(0).pattern());
+        assertEquals("READY", resolution.status());
+    }
+
+    @Test
+    void shouldExcludePatternRuleWhenPatternSwitchDisabled() {
+        stubSingleDefinition(patternDefinition(1L, "PROJ-PAT-001",
+                "execute\\s*\\("));
+
+        RuleResolutionService.Resolution resolution =
+                service.resolve(repository());
+
+        assertTrue(resolution.items().isEmpty());
+        assertEquals("INVALID_RULE",
+                resolution.exclusions().get(0).reason());
+        assertEquals("DEGRADED", resolution.status());
+    }
+
+    @Test
+    void shouldExcludePatternRuleWithInvalidDialect() {
+        service = new RuleResolutionService(bindingRepository,
+                ruleSetRepository, itemRepository, definitionRepository,
+                properties(50, 8_000, 10, true), new ObjectMapper());
+        stubSingleDefinition(patternDefinition(1L, "PROJ-PAT-001", "a*"));
+
+        RuleResolutionService.Resolution resolution =
+                service.resolve(repository());
+
+        assertTrue(resolution.items().isEmpty());
+        assertEquals("INVALID_RULE",
+                resolution.exclusions().get(0).reason());
+        assertEquals("DEGRADED", resolution.status());
+    }
+
+    @Test
     void shouldTreatUnreadableStoredPathGlobsAsInvalidAndDegrade() {
         RuleDefinition definition = new RuleDefinition("PROJ-AUTH-001", 1,
                 RuleCategory.SECURITY, RuleSeverity.HIGH, "JAVA",
@@ -471,8 +521,16 @@ class RuleResolutionServiceTest {
     private static ReviewRulesProperties properties(int maxRules,
                                                     int maxTotalChars,
                                                     int maxPathGlobs) {
+        return properties(maxRules, maxTotalChars, maxPathGlobs, false);
+    }
+
+    private static ReviewRulesProperties properties(int maxRules,
+                                                    int maxTotalChars,
+                                                    int maxPathGlobs,
+                                                    boolean patternEnabled) {
         return new ReviewRulesProperties(true, "token", maxRules, 500, 2_000,
-                200, maxTotalChars, maxPathGlobs, 100, 1);
+                200, maxTotalChars, maxPathGlobs, 100, 1,
+                new ReviewRulesProperties.PatternSettings(patternEnabled));
     }
 
     private static TrackedRepository repository() {
@@ -503,6 +561,17 @@ class RuleResolutionServiceTest {
                 RuleCategory.SECURITY, severity, "JAVA", "[]",
                 RuleDetectionType.PROMPT, "title-" + ruleKey,
                 "description-" + ruleKey, "instruction", null, "[]",
+                RuleStatus.ACTIVE);
+        ReflectionTestUtils.setField(definition, "id", id);
+        return definition;
+    }
+
+    private static RuleDefinition patternDefinition(long id, String ruleKey,
+                                                    String pattern) {
+        RuleDefinition definition = new RuleDefinition(ruleKey, 1,
+                RuleCategory.SECURITY, RuleSeverity.HIGH, "JAVA", "[]",
+                RuleDetectionType.PATTERN, "title-" + ruleKey,
+                "description-" + ruleKey, "instruction", pattern, "[]",
                 RuleStatus.ACTIVE);
         ReflectionTestUtils.setField(definition, "id", id);
         return definition;

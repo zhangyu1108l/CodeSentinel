@@ -1,0 +1,99 @@
+{
+  "case_id": "pattern-java-003",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/PatternExamples.java",
+    "code": "package demo;\n\nclass PatternExamples {\n    void read(javax.servlet.http.HttpServletRequest request) {\n        String name = request.getParameter(\"name\");\n        String safe = \"constant\";\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-PARAM-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PATTERN",
+      "title": "Request parameter read",
+      "description": "Request parameters must be validated before use.",
+      "instruction": "Confirm that the candidate request parameter read is validated.",
+      "pattern": "getParameter\\(",
+      "references": [
+        "CWE-20"
+      ]
+    },
+    {
+      "rule_key": "CS-QUAL-NAME-001",
+      "rule_version": 1,
+      "category": "QUALITY",
+      "severity": "MEDIUM",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PROMPT",
+      "title": "Prefer explicit constants",
+      "description": "Method-local string constants should have descriptive names.",
+      "instruction": "Flag method-local string constants with non-descriptive names.",
+      "pattern": null,
+      "references": []
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "confidence": 0.9,
+      "rule_id": "CS-SEC-PARAM-001",
+      "title": "Unvalidated request parameter",
+      "file_path": "src/main/java/demo/PatternExamples.java",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "The request parameter is used without validation.",
+      "reason": "The changed line reads a request parameter directly.",
+      "suggestion": "Validate or allow-list the parameter before use.",
+      "references": []
+    },
+    {
+      "category": "QUALITY",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "rule_id": "CS-QUAL-NAME-001",
+      "title": "Non-descriptive constant name",
+      "file_path": "src/main/java/demo/PatternExamples.java",
+      "start_line": 6,
+      "end_line": 6,
+      "description": "The local constant name is not descriptive.",
+      "reason": "The changed line introduces a local constant named safe.",
+      "suggestion": "Rename the constant to describe its purpose.",
+      "references": []
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-SEC-PARAM-001",
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "file_path": "src/main/java/demo/PatternExamples.java",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "Unvalidated request parameter read."
+    },
+    {
+      "rule_id": "CS-QUAL-NAME-001",
+      "category": "QUALITY",
+      "severity": "MEDIUM",
+      "file_path": "src/main/java/demo/PatternExamples.java",
+      "start_line": 6,
+      "end_line": 6,
+      "description": "Non-descriptive constant name."
+    }
+  ],
+  "notes": "Mixed PROMPT and PATTERN rules in one task."
+}

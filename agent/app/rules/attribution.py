@@ -1,10 +1,15 @@
 """Deterministic finding-source validation against a frozen snapshot.
 
 REV 3.2 D6: source/version are never trusted from a model.  This module is
-a pure guard used by the shared fixture tests; it does not execute rules,
-build prompts or touch the production review service.  It mirrors the Java
-result-path rule: CUSTOM must hit an included winner with matching version,
-while AI / STATIC / null source may not occupy *any* snapshot key.
+the server-side guard used by the production review path (and by the shared
+fixture tests).  It mirrors the Java result-path rule: CUSTOM must hit an
+included winner with matching version, while AI / STATIC / null source may
+not occupy *any* snapshot key.
+
+Phase 13.0-D adds the execution-time guards: only CHECKED rules may receive
+a CUSTOM finding, and PATTERN findings must overlap a candidate that was
+really submitted in ``<pattern_candidates>``.  Rejected claims are never
+downgraded to AI findings.
 """
 
 from __future__ import annotations
@@ -16,6 +21,8 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.rules.gate import RuleGateResult
+from app.rules.models import RuleDetectionType
+from app.rules.pattern import PatternCandidate
 from app.schemas.code_context import CodeContext, FileStatus
 from app.schemas.review import ReviewFinding, RuleSource
 from app.schemas.static_analysis import is_repo_relative_path
@@ -144,21 +151,60 @@ def _guard_ok(finding: ReviewFinding, context: CodeContext | None) -> bool:
     return limit > 0 and finding.end_line <= limit
 
 
+def _candidate_overlap(
+    finding: ReviewFinding,
+    candidates: Sequence[PatternCandidate] | None,
+) -> bool:
+    """Whether the finding covers at least one submitted candidate line.
+
+    A candidate is a single head-side line.  The finding may span several
+    lines, but the rule key alone is never enough: the file must match
+    exactly and the candidate line must fall inside the finding range.
+    """
+    if not candidates:
+        return False
+    return any(
+        candidate.file_path == finding.file_path
+        and finding.start_line <= candidate.line <= finding.end_line
+        for candidate in candidates
+    )
+
+
 def attribute_findings(
     findings: Sequence[Any],
     gate: RuleGateResult,
     context: CodeContext | None = None,
+    *,
+    executed_keys: set[tuple[str, int]] | frozenset[tuple[str, int]] | None = None,
+    pattern_candidates: Mapping[
+        tuple[str, int], Sequence[PatternCandidate]
+    ]
+    | None = None,
 ) -> AttributionResult:
     """Server-side CUSTOM attribution of raw, untrusted model findings.
 
     source, rule_version and severity are always derived from the validated
     frozen snapshot. The model never supplies them: a forged CUSTOM source
     on an unknown key is downgraded to AI, and a forged version is replaced.
-    Findings on reserved (excluded) keys are discarded, never relabelled AI.
+
+    Phase 13.0-D adds two execution-time guards:
+
+    * ``executed_keys`` contains only rules whose evidence really reached the
+      model (CHECKED).  When supplied, a CUSTOM claim on any other included
+      rule is rejected as ``rule_not_executed`` instead of being attributed.
+    * ``pattern_candidates`` contains only candidates written to
+      ``<pattern_candidates>``.  A PATTERN finding must overlap one of them,
+      and a missing mapping fails closed.  Rejected CUSTOM claims are never
+      downgraded to ordinary AI findings, so they cannot bypass the rule
+      counter or the Java snapshot validation.
+
+    Passing both as ``None`` keeps the Phase 12 behaviour for callers that
+    explicitly choose the legacy path.
     """
     included = {item.rule_key: item for item in gate.executable_items}
     reserved = {item.rule_key for item in gate.excluded}
     all_keys = set(included) | reserved
+    candidate_map = pattern_candidates or {}
 
     decisions: list[FindingDecision] = []
     counts: dict[tuple[str, int], int] = {}
@@ -184,21 +230,53 @@ def attribute_findings(
             )
             continue
 
-        if rule_id in included:
-            item = included[rule_id]
-            attributed = finding.model_copy(
-                update={
-                    "rule_source": RuleSource.CUSTOM,
-                    "rule_version": item.rule_version,
-                    "severity": item.severity,
-                }
-            )
+        item = included.get(rule_id)
+        if item is not None:
+            executed_identity = (item.rule_key, item.rule_version)
+            if (
+                executed_keys is not None
+                and executed_identity not in executed_keys
+            ):
+                decisions.append(
+                    FindingDecision(rule_id, False, "rule_not_executed", None)
+                )
+                continue
+            if item.detection_type is RuleDetectionType.PATTERN and not (
+                _candidate_overlap(
+                    finding, candidate_map.get(executed_identity)
+                )
+            ):
+                decisions.append(
+                    FindingDecision(
+                        rule_id, False, "pattern_candidate_mismatch", None
+                    )
+                )
+                continue
+
+            update = {
+                "rule_source": RuleSource.CUSTOM,
+                "rule_version": item.rule_version,
+                "severity": item.severity,
+            }
+            if item.detection_type is RuleDetectionType.PATTERN:
+                # D9: only PATTERN findings take the snapshot category, so
+                # historical PROMPT category semantics stay unchanged.
+                update["category"] = item.category
+            attributed = finding.model_copy(update=update)
             seen.add(identity)
             counts[(item.rule_key, item.rule_version)] = (
                 counts.get((item.rule_key, item.rule_version), 0) + 1
             )
             decisions.append(
                 FindingDecision(rule_id, True, "CUSTOM", attributed)
+            )
+            continue
+
+        if finding.rule_source is RuleSource.CUSTOM and rule_id in reserved:
+            # A CUSTOM claim on an excluded key points at a rule that lost
+            # resolution; it is not an included winner.
+            decisions.append(
+                FindingDecision(rule_id, False, "custom_not_included", None)
             )
             continue
 

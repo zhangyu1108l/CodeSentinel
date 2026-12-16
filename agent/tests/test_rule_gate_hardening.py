@@ -244,29 +244,59 @@ class TestContentValidation:
             RuleUnavailableReason.INVALID_SNAPSHOT.value
         )
 
-    def test_pattern_and_detection_type_are_unsupported(self):
+    def test_prompt_with_pattern_is_unsupported(self):
         with_pattern = gate(
             True, payload(items=[{**ITEM, "pattern": "regex"}])
         )
         assert with_pattern.unavailable_reason == (
             RuleUnavailableReason.RULE_TYPE_UNSUPPORTED.value
         )
-        with_detection = gate(
+
+    def test_valid_pattern_rule_is_accepted(self):
+        result = gate(
             True,
             payload(
                 items=[
                     {
                         **ITEM,
                         "detection_type": RuleDetectionType.PATTERN.value,
+                        "pattern": "execute",
                     }
                 ]
             ),
         )
-        assert with_detection.unavailable_reason == (
-            RuleUnavailableReason.RULE_TYPE_UNSUPPORTED.value
+        assert result.status.value == "READY"
+        assert result.unavailable_reason is None
+        assert len(result.executable_items) == 1
+        assert (
+            result.executable_items[0].detection_type
+            is RuleDetectionType.PATTERN
         )
-        assert with_detection.executable_items == ()
-        assert with_detection.excluded == ()
+
+    @pytest.mark.parametrize(
+        "pattern",
+        [None, "", "   ", "foo(?=bar)", "a*", "[z-a]"],
+    )
+    def test_missing_or_invalid_pattern_makes_snapshot_unusable(
+        self, pattern
+    ):
+        result = gate(
+            True,
+            payload(
+                items=[
+                    {
+                        **ITEM,
+                        "detection_type": RuleDetectionType.PATTERN.value,
+                        "pattern": pattern,
+                    }
+                ]
+            ),
+        )
+        assert result.unavailable_reason == (
+            RuleUnavailableReason.INVALID_SNAPSHOT.value
+        )
+        assert result.executable_items == ()
+        assert result.excluded == ()
 
 
 class TestExcludedInvariants:

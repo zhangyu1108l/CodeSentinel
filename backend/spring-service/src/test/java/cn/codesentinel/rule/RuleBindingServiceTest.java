@@ -42,7 +42,8 @@ class RuleBindingServiceTest {
         service = new RuleBindingService(bindingRepository, ruleSetRepository,
                 repositoryResolver, resolutionService,
                 new ReviewRulesProperties(true, "token", 50, 500, 2_000, 200,
-                        8_000, 10, 100, 1));
+                        8_000, 10, 100, 1,
+                        new ReviewRulesProperties.PatternSettings(false)));
     }
 
     @Test

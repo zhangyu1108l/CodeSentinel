@@ -130,10 +130,15 @@ def test_negation_is_literal_not_applied():
     assert decision.reason is RuleExecutionReason.PATH_MISMATCH
 
 
-def test_pattern_rule_is_reported_as_failure():
+def test_pattern_rule_is_applicable_like_a_prompt_rule():
     decision = decide(
-        make_rule(detection_type="PATTERN"), make_context()
+        make_rule(
+            detection_type="PATTERN",
+            pattern="execute",
+        ),
+        make_context(),
     )
-    assert decision.applies is False
-    assert decision.failure is True
-    assert decision.reason is RuleExecutionReason.PROMPT_RENDER_ERROR
+    assert decision.applies is True
+    assert decision.failure is False
+    assert decision.reason is None
+    assert decision.matched_paths == ("src/A.java",)

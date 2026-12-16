@@ -193,8 +193,8 @@ public class RuleDefinitionService {
         return new RuleDefinition(rule.ruleKey(), version, rule.category(),
                 rule.severity(), String.join(",", rule.languages()),
                 serialize(rule.pathGlobs()), rule.detectionType(),
-                rule.title(), rule.description(), rule.instruction(), null,
-                serialize(rule.references()), status);
+                rule.title(), rule.description(), rule.instruction(),
+                rule.pattern(), serialize(rule.references()), status);
     }
 
     private RuleDefinitionResponse toResponse(RuleDefinition definition) {

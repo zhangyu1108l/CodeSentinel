@@ -128,6 +128,15 @@ class TestFindingAttribution:
         assert len(result.accepted) == 1
         assert result.accepted[0].code == "AI"
 
+    def test_custom_on_unknown_key_is_rejected_by_the_wire_guard(self):
+        # The production attributor sanitizes such a claim to AI (Phase 12
+        # §10.5). The Java-equivalent wire guard never accepts an
+        # unsanitized CUSTOM claim for a key absent from the snapshot.
+        result = validate_finding_sources(
+            [finding("CWE-89", "CUSTOM", 1)], gate())
+        assert len(result.rejected) == 1
+        assert result.rejected[0].code == "custom_not_included"
+
     def test_ai_finding_with_unknown_key_is_accepted(self):
         result = validate_finding_sources(
             [finding("CWE-89", "AI", None)], gate())

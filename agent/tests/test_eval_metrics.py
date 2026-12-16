@@ -101,6 +101,13 @@ class TestLoader:
             Category.QUALITY,
         }
 
+    def test_custom_rule_corpora_are_not_loaded_as_base_cases(self):
+        cases = load_cases()
+
+        assert all(
+            not case.case_id.startswith("pattern-") for case in cases
+        )
+
     def test_every_language_category_combination_has_a_case(self):
         cases = load_cases()
 

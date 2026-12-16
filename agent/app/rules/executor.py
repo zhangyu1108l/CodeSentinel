@@ -1,4 +1,4 @@
-"""Deterministic PROMPT-rule execution orchestration (Phase 12.5-B).
+"""Deterministic custom-rule execution orchestration (Phase 12.5-B / 13.0-C).
 
 The executor consumes a gate result that has already been validated by
 Phase 12.4 (schema, task/repository binding, languages, uniqueness,
@@ -6,23 +6,33 @@ limits and canonical hash). It produces a trusted *intermediate* context:
 
 * one record per included winner (CHECKED / SKIPPED / FAILED);
 * budget exclusions from the validated snapshot (no records yet);
-* the exact, bounded text block that may be appended to the user message;
+* the exact, bounded PROMPT text block that may be appended to the user
+  message;
+* submitted PATTERN candidates and checked rule keys;
 * a degraded flag derived from real outcomes.
 
 It deliberately does NOT build a final RuleExecutionPayload and does NOT
-create CUSTOM findings. Those belong to Phase 12.5-C. No rule is executed
-as code: PROMPT execution means turning trusted rule text into a bounded
-review task for the model.
+create CUSTOM findings. Those belong to Phase 12.5-C / 13.0-D. No rule is
+executed as code: PROMPT execution turns trusted rule text into a bounded
+review task, while PATTERN execution only matches a validated pattern
+against already-assembled changed head-side lines.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from app.rules.applicability import decide
 from app.rules.gate import RuleGateResult
+from app.rules.models import RuleDetectionType, RuleSpec
+from app.rules.pattern import PatternCandidate, PatternScanOutcome, PatternScanResult
+from app.rules.pattern_renderer import (
+    MAX_PATTERN_BLOCK_CHARS,
+    PatternRenderableRule,
+    render_pattern_candidates_block,
+)
 from app.rules.renderer import (
     RenderableRule,
     RulePromptBudgetError,
@@ -64,6 +74,14 @@ class RuleExecutionContext:
     rendered_rules: str | None = None
     degraded: bool = False
     failure_reason: str | None = None
+    # Phase 13.0-C: real submitted PATTERN candidates and the keys that were
+    # actually checked.  Phase 13.0-D adds the rendered block; the mapping
+    # only contains candidates that really reached the prompt.
+    pattern_candidates: Mapping[
+        tuple[str, int], tuple[PatternCandidate, ...]
+    ] = field(default_factory=dict)
+    rendered_pattern_candidates: str | None = None
+    checked_keys: frozenset[tuple[str, int]] = frozenset()
 
     @property
     def checked_count(self) -> int:
@@ -112,11 +130,227 @@ def _budget_exclusions(gate: RuleGateResult) -> tuple[RuleExecutionExclusion, ..
     )
 
 
+def _pattern_record(
+    rule: RuleSpec,
+    context: CodeContext | None,
+    pattern_scan: PatternScanResult | None,
+    pattern_enabled: bool,
+) -> tuple[RuleRecordDraft, tuple[PatternCandidate, ...]]:
+    """Map one PATTERN winner to a real record and its submitted candidates."""
+    identity = (rule.rule_key, rule.rule_version)
+    if not pattern_enabled:
+        # The switch is checked before applicability so a disabled feature
+        # never leaks rule details through PATH/LANGUAGE outcomes.
+        return (
+            RuleRecordDraft(
+                rule.rule_key,
+                rule.rule_version,
+                RuleExecutionStatus.SKIPPED,
+                RuleExecutionReason.DISABLED,
+            ),
+            (),
+        )
+
+    decision = decide(rule, context)
+    if decision.failure:
+        return (
+            RuleRecordDraft(
+                rule.rule_key,
+                rule.rule_version,
+                RuleExecutionStatus.FAILED,
+                RuleExecutionReason.INTERNAL_ERROR,
+            ),
+            (),
+        )
+    if not decision.applies:
+        return (
+            RuleRecordDraft(
+                rule.rule_key,
+                rule.rule_version,
+                RuleExecutionStatus.SKIPPED,
+                decision.reason,
+            ),
+            (),
+        )
+
+    if pattern_scan is None:
+        logger.error("PATTERN execution enabled without a scan for %s", identity)
+        return (
+            RuleRecordDraft(
+                rule.rule_key,
+                rule.rule_version,
+                RuleExecutionStatus.FAILED,
+                RuleExecutionReason.INTERNAL_ERROR,
+            ),
+            (),
+        )
+    scan = pattern_scan.rules.get(identity)
+    if scan is None:
+        logger.error("PATTERN scan is missing an applicable rule %s", identity)
+        return (
+            RuleRecordDraft(
+                rule.rule_key,
+                rule.rule_version,
+                RuleExecutionStatus.FAILED,
+                RuleExecutionReason.INTERNAL_ERROR,
+            ),
+            (),
+        )
+
+    if scan.outcome is PatternScanOutcome.CANDIDATES:
+        return (
+            RuleRecordDraft(
+                rule.rule_key,
+                rule.rule_version,
+                RuleExecutionStatus.CHECKED,
+            ),
+            scan.candidates,
+        )
+    if scan.outcome is PatternScanOutcome.NO_MATCH:
+        reason = RuleExecutionReason.NO_MATCH
+    elif scan.outcome is PatternScanOutcome.CONTENT_UNAVAILABLE:
+        reason = RuleExecutionReason.CONTENT_UNAVAILABLE
+    elif scan.outcome is PatternScanOutcome.FAILED:
+        reason = scan.reason or RuleExecutionReason.INTERNAL_ERROR
+    else:  # pragma: no cover - enum is closed, defence in depth
+        reason = RuleExecutionReason.INTERNAL_ERROR
+    status = (
+        RuleExecutionStatus.FAILED
+        if reason
+        in {
+            RuleExecutionReason.PATTERN_COMPILE_ERROR,
+            RuleExecutionReason.PATTERN_TIMEOUT,
+            RuleExecutionReason.PATTERN_BUDGET_EXCEEDED,
+            RuleExecutionReason.INTERNAL_ERROR,
+        }
+        else RuleExecutionStatus.SKIPPED
+    )
+    return (
+        RuleRecordDraft(
+            rule.rule_key,
+            rule.rule_version,
+            status,
+            reason,
+        ),
+        (),
+    )
+
+
+def _replace_record(
+    records: list[RuleRecordDraft],
+    identity: tuple[str, int],
+    status: RuleExecutionStatus,
+    reason: RuleExecutionReason | None,
+) -> None:
+    """Replace the single real outcome for one rule, never duplicate it."""
+    replacement = RuleRecordDraft(identity[0], identity[1], status, reason)
+    for index, record in enumerate(records):
+        if (record.rule_key, record.rule_version) == identity:
+            records[index] = replacement
+            return
+    records.append(replacement)
+
+
+def _render_pattern_candidates(
+    gate: RuleGateResult,
+    pattern_scan: PatternScanResult | None,
+    submitted: dict[tuple[str, int], tuple[PatternCandidate, ...]],
+    max_chars: int,
+    records: list[RuleRecordDraft],
+) -> tuple[str | None, dict[tuple[str, int], tuple[PatternCandidate, ...]]]:
+    """Render submitted candidates and reconcile the PATTERN records.
+
+    The renderer owns block safety and candidate soft truncation.  A rule
+    that becomes unsafe or loses every candidate gets an explicit FAILED
+    record; candidates that were not written to the prompt are removed from
+    the mapping so attribution can only accept submitted evidence.
+    """
+    if not submitted:
+        return None, {}
+
+    rules = {
+        (item.rule_key, item.rule_version): item
+        for item in gate.executable_items
+    }
+    items: list[PatternRenderableRule] = []
+    for identity, candidates in submitted.items():
+        rule = rules.get(identity)
+        if rule is None:  # pragma: no cover - submitted comes from the gate
+            continue
+        count = len(candidates)
+        if pattern_scan is not None:
+            scan = pattern_scan.rules.get(identity)
+            if scan is not None:
+                count = max(scan.candidate_count, count)
+        items.append(
+            PatternRenderableRule(
+                rule=rule,
+                candidates=candidates,
+                candidate_count=count,
+            )
+        )
+
+    try:
+        rendered = render_pattern_candidates_block(items, max_chars=max_chars)
+    except Exception as error:  # noqa: BLE001 - surfaced as a rule failure
+        logger.warning(
+            "PATTERN candidate rendering failed: %s", type(error).__name__
+        )
+        for identity in submitted:
+            _replace_record(
+                records,
+                identity,
+                RuleExecutionStatus.FAILED,
+                RuleExecutionReason.INTERNAL_ERROR,
+            )
+        return None, {}
+
+    for identity in rendered.unsafe:
+        _replace_record(
+            records,
+            identity,
+            RuleExecutionStatus.FAILED,
+            RuleExecutionReason.PROMPT_RENDER_ERROR,
+        )
+    for identity in rendered.dropped:
+        _replace_record(
+            records,
+            identity,
+            RuleExecutionStatus.FAILED,
+            RuleExecutionReason.PATTERN_BUDGET_EXCEEDED,
+        )
+    for identity in submitted:
+        if (
+            identity not in rendered.submitted
+            and identity not in rendered.unsafe
+            and identity not in rendered.dropped
+        ):  # pragma: no cover - renderer contract defence
+            logger.error(
+                "PATTERN renderer lost rule %s v%d", identity[0], identity[1]
+            )
+            _replace_record(
+                records,
+                identity,
+                RuleExecutionStatus.FAILED,
+                RuleExecutionReason.INTERNAL_ERROR,
+            )
+    return rendered.block, dict(rendered.submitted)
+
+
 def execute_rules(
     gate: RuleGateResult,
     context: CodeContext | None,
+    *,
+    pattern_scan: PatternScanResult | None = None,
+    pattern_enabled: bool = False,
+    pattern_block_max_chars: int = MAX_PATTERN_BLOCK_CHARS,
 ) -> RuleExecutionContext:
-    """Turn one validated gate result into a bounded, inspectable context."""
+    """Turn one validated gate result into a bounded, inspectable context.
+
+    ``pattern_enabled`` defaults to ``False`` on purpose: old call sites must
+    never execute a PATTERN snapshot by accident.  The production path passes
+    the configured switch explicitly together with a completed scan.
+    """
     if gate.is_not_applicable:
         return RuleExecutionContext(gate=gate)
 
@@ -129,8 +363,39 @@ def execute_rules(
 
     records: list[RuleRecordDraft] = []
     applicable: list[RenderableRule] = []
+    submitted_pattern_candidates: dict[
+        tuple[str, int], tuple[PatternCandidate, ...]
+    ] = {}
 
-    for rule in sorted(gate.executable_items, key=lambda item: item.rule_key):
+    for rule in sorted(
+        gate.executable_items,
+        key=lambda item: (item.rule_key, item.rule_version),
+    ):
+        if rule.detection_type is RuleDetectionType.PATTERN:
+            try:
+                record, candidates = _pattern_record(
+                    rule, context, pattern_scan, pattern_enabled
+                )
+            except Exception as error:  # noqa: BLE001 - report, never swallow silently
+                logger.warning(
+                    "PATTERN rule %s failed: %s",
+                    rule.rule_key,
+                    type(error).__name__,
+                )
+                record = RuleRecordDraft(
+                    rule.rule_key,
+                    rule.rule_version,
+                    RuleExecutionStatus.FAILED,
+                    RuleExecutionReason.INTERNAL_ERROR,
+                )
+                candidates = ()
+            records.append(record)
+            if candidates:
+                submitted_pattern_candidates[
+                    (rule.rule_key, rule.rule_version)
+                ] = candidates
+            continue
+
         try:
             decision = decide(rule, context)
             if decision.failure:
@@ -209,6 +474,20 @@ def execute_rules(
                     )
                 )
 
+    # Phase 13.0-D: candidates only become CHECKED after they really reached
+    # the prompt.  Unsafe rules and zero-submission rules are explicit
+    # failures, never silent omissions.
+    (
+        rendered_pattern_candidates,
+        submitted_pattern_candidates,
+    ) = _render_pattern_candidates(
+        gate,
+        pattern_scan,
+        submitted_pattern_candidates,
+        pattern_block_max_chars,
+        records,
+    )
+
     expected = len(gate.executable_items)
     seen: set[tuple[str, int]] = set()
     for record in records:
@@ -241,6 +520,11 @@ def execute_rules(
     degraded = failed or (
         gate.status is not None and gate.status.value == "DEGRADED"
     )
+    checked_keys = frozenset(
+        (record.rule_key, record.rule_version)
+        for record in ordered
+        if record.status is RuleExecutionStatus.CHECKED
+    )
 
     return RuleExecutionContext(
         gate=gate,
@@ -249,6 +533,9 @@ def execute_rules(
         rendered_rules=rendered,
         degraded=degraded,
         failure_reason="rule_execution_failed" if failed else None,
+        pattern_candidates=submitted_pattern_candidates,
+        rendered_pattern_candidates=rendered_pattern_candidates,
+        checked_keys=checked_keys,
     )
 
 

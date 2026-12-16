@@ -77,6 +77,76 @@ class RuleFindingValidatorTest {
     }
 
     @Test
+    void shouldAcceptPatternCustomFindingWithMatchingCategory() {
+        when(snapshotService.getSnapshotResponse(TASK_ID)).thenReturn(
+                snapshotResponse(payloadItem(RuleSeverity.HIGH.name(), 3,
+                        RuleCategory.SECURITY.name(),
+                        RuleDetectionType.PATTERN.name())));
+
+        assertDoesNotThrow(() -> validator.validate(TASK_ID,
+                List.of(finding("CUSTOM", 3, RuleSeverity.HIGH.name(),
+                        "PROJ-AUTH-001"))));
+    }
+
+    @Test
+    void shouldRejectPatternCustomFindingWithMismatchedCategory() {
+        when(snapshotService.getSnapshotResponse(TASK_ID)).thenReturn(
+                snapshotResponse(payloadItem(RuleSeverity.HIGH.name(), 3,
+                        RuleCategory.BUG.name(),
+                        RuleDetectionType.PATTERN.name())));
+
+        ReviewResultRejectedException error = assertThrows(
+                ReviewResultRejectedException.class,
+                () -> validator.validate(TASK_ID,
+                        List.of(finding("CUSTOM", 3,
+                                RuleSeverity.HIGH.name(),
+                                "PROJ-AUTH-001"))));
+        assertEquals(422, error.getStatus());
+    }
+
+    @Test
+    void shouldKeepPromptCategoryCompatibility() {
+        // Phase 12 never overrode or checked PROMPT category; a historical
+        // payload with a different category must still be accepted.
+        when(snapshotService.getSnapshotResponse(TASK_ID)).thenReturn(
+                snapshotResponse(payloadItem(RuleSeverity.HIGH.name(), 3,
+                        RuleCategory.BUG.name(),
+                        RuleDetectionType.PROMPT.name())));
+
+        assertDoesNotThrow(() -> validator.validate(TASK_ID,
+                List.of(finding("CUSTOM", 3, RuleSeverity.HIGH.name(),
+                        "PROJ-AUTH-001"))));
+    }
+
+    @Test
+    void shouldRejectPatternCustomFindingVersionMismatch() {
+        when(snapshotService.getSnapshotResponse(TASK_ID)).thenReturn(
+                snapshotResponse(payloadItem(RuleSeverity.HIGH.name(), 3,
+                        RuleCategory.SECURITY.name(),
+                        RuleDetectionType.PATTERN.name())));
+
+        assertThrows(ReviewResultRejectedException.class,
+                () -> validator.validate(TASK_ID,
+                        List.of(finding("CUSTOM", 2,
+                                RuleSeverity.HIGH.name(),
+                                "PROJ-AUTH-001"))));
+    }
+
+    @Test
+    void shouldRejectPatternCustomFindingSeverityMismatch() {
+        when(snapshotService.getSnapshotResponse(TASK_ID)).thenReturn(
+                snapshotResponse(payloadItem(RuleSeverity.HIGH.name(), 3,
+                        RuleCategory.SECURITY.name(),
+                        RuleDetectionType.PATTERN.name())));
+
+        assertThrows(ReviewResultRejectedException.class,
+                () -> validator.validate(TASK_ID,
+                        List.of(finding("CUSTOM", 3,
+                                RuleSeverity.LOW.name(),
+                                "PROJ-AUTH-001"))));
+    }
+
+    @Test
     void shouldRejectCustomFindingMissingFromSnapshot() {
         when(snapshotService.getSnapshotResponse(TASK_ID)).thenReturn(
                 snapshotResponse());
@@ -172,8 +242,14 @@ class RuleFindingValidatorTest {
     }
 
     private static RulePayloadItem payloadItem(String severity, int version) {
-        return new RulePayloadItem("PROJ-AUTH-001", version, "SECURITY",
-                severity, List.of("JAVA"), List.of(), "PROMPT", "title",
+        return payloadItem(severity, version, "SECURITY", "PROMPT");
+    }
+
+    private static RulePayloadItem payloadItem(String severity, int version,
+                                               String category,
+                                               String detectionType) {
+        return new RulePayloadItem("PROJ-AUTH-001", version, category,
+                severity, List.of("JAVA"), List.of(), detectionType, "title",
                 "description", "instruction", null, List.of());
     }
 

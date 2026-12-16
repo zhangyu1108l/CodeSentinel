@@ -1,10 +1,14 @@
-"""Applicability of frozen PROMPT rules to one PR's changed files.
+"""Applicability of frozen rules to one PR's changed files.
 
 Phase 12.5-B. The rule text itself is trusted (it came from a validated
 Java snapshot); the file list is not. Paths are only matched as strings
 against the already assembled CodeContext - this module never opens a
 file, never resolves a path against the filesystem and never uses a path
 supplied by the PR to read anything.
+
+Phase 13.0-C accepts PATTERN rules here as well; execution is still decided
+by the executor, which only runs a rule after the gate and the PATTERN
+switch have both accepted it.
 
 Glob semantics (approved for Phase 12.5):
 
@@ -21,7 +25,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.context.diff_parser import detect_language
-from app.rules.models import RuleSpec
+from app.rules.models import RuleDetectionType, RuleSpec
 from app.rules.result_models import RuleExecutionReason
 from app.schemas.code_context import CodeContext, FileContext, FileStatus
 
@@ -76,11 +80,13 @@ def _compile_glob(pattern: str) -> re.Pattern[str]:
     return re.compile("^" + "".join(parts) + "$")
 
 
-def _usable_files(context: CodeContext | None) -> list[tuple[str, FileContext]]:
+def usable_files(context: CodeContext | None) -> list[tuple[str, FileContext]]:
     """Changed head-side files with safe repository-relative paths.
 
     Removed files have no head-side content to check, so they are excluded.
     Renamed files use their new path, exactly as the diff contract defines.
+    Public since Phase 13.0-C so the PATTERN scanner reuses the exact same
+    path normalization as PROMPT applicability.
     """
     if context is None:
         return []
@@ -96,10 +102,13 @@ def _usable_files(context: CodeContext | None) -> list[tuple[str, FileContext]]:
 
 
 def decide(rule: RuleSpec, context: CodeContext | None) -> ApplicabilityDecision:
-    """Decide whether one validated rule should be rendered into the prompt."""
-    if rule.detection_type.value != "PROMPT":
-        # The gate makes a PATTERN snapshot UNAVAILABLE; this is a defensive
-        # last line of defence and is reported as a rule failure, never run.
+    """Decide whether one validated rule should be executed."""
+    if rule.detection_type not in (
+        RuleDetectionType.PROMPT,
+        RuleDetectionType.PATTERN,
+    ):
+        # Defensive last line of defence for an unknown future detection
+        # type; it is reported as a rule failure, never run.
         return ApplicabilityDecision(
             applies=False,
             reason=RuleExecutionReason.PROMPT_RENDER_ERROR,
@@ -107,7 +116,7 @@ def decide(rule: RuleSpec, context: CodeContext | None) -> ApplicabilityDecision
             failure=True,
         )
 
-    files = _usable_files(context)
+    files = usable_files(context)
     if rule.path_globs:
         matchers = [_compile_glob(glob) for glob in rule.path_globs]
         candidates = [
@@ -156,4 +165,4 @@ def decide(rule: RuleSpec, context: CodeContext | None) -> ApplicabilityDecision
     )
 
 
-__all__ = ["ApplicabilityDecision", "decide"]
+__all__ = ["ApplicabilityDecision", "decide", "usable_files"]

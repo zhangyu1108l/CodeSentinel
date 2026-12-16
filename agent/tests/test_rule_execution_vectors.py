@@ -18,6 +18,23 @@ from app.rules.result_models import RuleExecutionTaskStatus
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 VECTORS_PATH = REPO_ROOT / "test-vectors" / "rule-execution-vectors.json"
 
+DESIGN_PATTERN_14 = (
+    "ready_pattern_valid",
+    "unavailable_pattern_invalid",
+    "pattern_checked_with_candidates",
+    "pattern_no_match_skipped",
+    "pattern_content_unavailable_skipped",
+    "pattern_compile_error_partial",
+    "pattern_timeout_partial",
+    "pattern_budget_exceeded_partial",
+    "pattern_skipped_with_prompt_checked",
+    "pattern_failed_with_prompt_checked",
+    "pattern_checked_zero_findings",
+    "pattern_language_mismatch",
+    "pattern_path_mismatch",
+    "pattern_disabled",
+)
+
 DESIGN_25 = (
     "ready_all_checked",
     "ready_with_failed",
@@ -109,6 +126,11 @@ class TestFixtureShape:
         names = {case["name"] for case in vector_file["cases"]}
         missing = set(DESIGN_25) - names
         assert not missing, f"missing design cases: {sorted(missing)}"
+
+    def test_every_shared_pattern_case_is_present(self, vector_file):
+        names = {case["name"] for case in vector_file["cases"]}
+        missing = set(DESIGN_PATTERN_14) - names
+        assert not missing, f"missing PATTERN cases: {sorted(missing)}"
 
     def test_case_names_are_unique(self, vector_file):
         names = [case["name"] for case in vector_file["cases"]]

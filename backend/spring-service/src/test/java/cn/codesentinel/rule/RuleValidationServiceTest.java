@@ -13,7 +13,8 @@ class RuleValidationServiceTest {
 
     private final ReviewRulesProperties properties =
             new ReviewRulesProperties(true, "token", 50, 20, 100, 50, 1_000,
-                    3, 10, 1);
+                    3, 10, 1,
+                    new ReviewRulesProperties.PatternSettings(true));
     private final RuleValidationService service =
             new RuleValidationService(properties);
 
@@ -58,10 +59,51 @@ class RuleValidationServiceTest {
                 new RuleDefinitionRequest("PROJ-1", "BUG", "HIGH",
                         List.of("JAVA"), List.of(), "REGEX", "title",
                         "description", null, null, List.of(), null)));
-        assertThrows(RuleApiException.class, () -> service.validate(
-                new RuleDefinitionRequest("PROJ-1", "BUG", "HIGH",
-                        List.of("JAVA"), List.of(), "PROMPT", "title",
-                        "description", null, "regex", List.of(), null)));
+        RuleApiException error = assertThrows(RuleApiException.class,
+                () -> service.validate(
+                        new RuleDefinitionRequest("PROJ-1", "BUG", "HIGH",
+                                List.of("JAVA"), List.of(), "PROMPT", "title",
+                                "description", "Flag it.", "regex",
+                                List.of(), null)));
+        assertEquals("pattern", error.field());
+        assertEquals("unsupported", error.reason());
+    }
+
+    @Test
+    void shouldAcceptValidPatternRuleWhenSwitchEnabled() {
+        RuleValidationService.NormalizedRule rule = service.validate(
+                patternRequest("execute\\s*\\(.*\\+.*\\)"));
+
+        assertEquals(RuleDetectionType.PATTERN, rule.detectionType());
+        assertEquals("execute\\s*\\(.*\\+.*\\)", rule.pattern());
+    }
+
+    @Test
+    void shouldRejectPatternRuleWhenSwitchDisabled() {
+        RuleValidationService disabled = new RuleValidationService(
+                new ReviewRulesProperties(true, "token", 50, 20, 100, 50,
+                        1_000, 3, 10, 1,
+                        new ReviewRulesProperties.PatternSettings(false)));
+
+        RuleApiException error = assertThrows(RuleApiException.class,
+                () -> disabled.validate(
+                        patternRequest("execute\\s*\\(")));
+
+        assertEquals(422, error.status());
+        assertEquals("invalid_rule", error.code());
+        assertEquals("detection_type", error.field());
+        assertEquals("pattern_disabled", error.reason());
+    }
+
+    @Test
+    void shouldRejectMissingOrInvalidPatternDialect() {
+        assertPatternRejected(null, "empty");
+        assertPatternRejected("x".repeat(201), "too_long");
+        assertPatternRejected("foo\nbar", "newline");
+        assertPatternRejected("foo(?=bar)", "lookaround");
+        assertPatternRejected("a*", "zero_width");
+        assertPatternRejected("(a+)+", "nested_quantifier");
+        assertPatternRejected("[a&&b]", "character_class_operation");
     }
 
     @Test
@@ -135,6 +177,23 @@ class RuleValidationServiceTest {
                 new RuleDefinitionRequest("PROJ-1", "BUG", "HIGH",
                         List.of("JAVA"), List.of(), "PROMPT", "title",
                         "description", null, null, references, null)));
+    }
+
+    private void assertPatternRejected(String pattern, String reason) {
+        RuleApiException error = assertThrows(RuleApiException.class,
+                () -> service.validate(patternRequest(pattern)));
+        assertEquals(422, error.status());
+        assertEquals("invalid_rule", error.code());
+        assertEquals("pattern", error.field());
+        assertEquals(reason, error.reason());
+    }
+
+    private static RuleDefinitionRequest patternRequest(String pattern) {
+        return new RuleDefinitionRequest("PROJ-PAT-001", "BUG", "HIGH",
+                List.of("JAVA"), List.of("**/*.java"), "PATTERN",
+                "SQL concatenation",
+                "External input concatenated into SQL.",
+                "Flag SQL use.", pattern, List.of("CWE-89"), null);
     }
 
     private static RuleDefinitionRequest request(String ruleKey,

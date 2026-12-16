@@ -315,7 +315,8 @@ class PrContextServiceTest {
                 new ReviewContextProperties(50, 262_144, 5,
                         List.of("java", "py")),
                 new ReviewRulesProperties(false, "token", 0, 0, 0, 0, 0, 0,
-                        0, 0),
+                        0, 0, new ReviewRulesProperties.PatternSettings(
+                                false)),
                 snapshotService);
 
         PrContextResponse response = rulesService.buildContext(TASK_ID);
@@ -348,7 +349,8 @@ class PrContextServiceTest {
                 new ReviewContextProperties(50, 262_144, 5,
                         List.of("java", "py")),
                 new ReviewRulesProperties(true, "token", 0, 0, 0, 0, 0, 0,
-                        0, 0),
+                        0, 0, new ReviewRulesProperties.PatternSettings(
+                                false)),
                 snapshotService);
 
         PrContextResponse response = rulesService.buildContext(TASK_ID);
@@ -364,7 +366,8 @@ class PrContextServiceTest {
                 new ReviewContextProperties(50, 262_144, 5,
                         List.of("java", "py")),
                 new ReviewRulesProperties(globalEnabled, "token", 0, 0, 0, 0,
-                        0, 0, 0, 0),
+                        0, 0, 0, 0,
+                        new ReviewRulesProperties.PatternSettings(false)),
                 snapshots);
     }
 

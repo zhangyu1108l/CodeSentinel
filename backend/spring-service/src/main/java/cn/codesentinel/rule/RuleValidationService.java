@@ -54,8 +54,10 @@ public class RuleValidationService {
                 && !request.detectionType().isBlank()) {
             detectionType = parseDetectionType(request.detectionType());
         }
-        if (detectionType != RuleDetectionType.PROMPT) {
-            throw RuleApiException.invalid("detection_type", "unsupported");
+        if (detectionType == RuleDetectionType.PATTERN
+                && !properties.patternEnabled()) {
+            throw RuleApiException.invalid("detection_type",
+                    "pattern_disabled");
         }
         String title = promptText(request.title(), "title",
                 properties.maxTitleChars());
@@ -63,15 +65,26 @@ public class RuleValidationService {
                 properties.maxDescriptionChars());
         String instruction = promptText(request.instruction(), "instruction",
                 properties.maxInstructionChars());
-        String pattern = text(request.pattern(), "pattern",
-                MAX_PATH_GLOB_CHARS, false);
-        if (pattern != null) {
-            throw RuleApiException.invalid("pattern", "unsupported");
+        String pattern = null;
+        if (detectionType == RuleDetectionType.PATTERN) {
+            RulePatternValidator.Validation validation =
+                    RulePatternValidator.validate(request.pattern());
+            if (!validation.valid()) {
+                throw RuleApiException.invalid("pattern",
+                        validation.reason());
+            }
+            pattern = validation.pattern();
+        } else {
+            String rejectedPattern = text(request.pattern(), "pattern",
+                    MAX_PATH_GLOB_CHARS, false);
+            if (rejectedPattern != null) {
+                throw RuleApiException.invalid("pattern", "unsupported");
+            }
         }
         List<String> references = validateReferences(request.references());
         return new NormalizedRule(ruleKey, category, severity, languages,
                 pathGlobs, detectionType, title, description, instruction,
-                references);
+                pattern, references);
     }
 
     private static List<String> validateLanguages(List<String> values) {
@@ -194,6 +207,7 @@ public class RuleValidationService {
             String title,
             String description,
             String instruction,
+            String pattern,
             List<String> references) {
     }
 }

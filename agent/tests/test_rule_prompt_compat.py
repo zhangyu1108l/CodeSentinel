@@ -89,3 +89,44 @@ def test_user_message_for_no_rules_is_unchanged():
         "Review the following GitHub pull request.\n\ntask_id: 9\n"
     )
     assert user.endswith("Analyze only the information provided above.")
+
+
+def test_absent_pattern_block_keeps_the_message_byte_identical():
+    request = ReviewTaskRequest(
+        task_id=9,
+        repository="owner/repo",
+        pr_number=1,
+        commit_sha="abc",
+        files=[],
+    )
+    rules = "<project_rules>\nrule\n</project_rules>"
+    without_argument = build_messages(request, rules_block=rules)
+    explicit_none = build_messages(
+        request,
+        rules_block=rules,
+        pattern_candidates_block=None,
+    )
+    assert without_argument == explicit_none
+    assert "<pattern_candidates>" not in without_argument[1]["content"]
+
+
+def test_pattern_block_follows_project_rules_in_the_user_message_only():
+    request = ReviewTaskRequest(
+        task_id=9,
+        repository="owner/repo",
+        pr_number=1,
+        commit_sha="abc",
+        files=[],
+    )
+    rules = "<project_rules>\nrule\n</project_rules>"
+    patterns = "<pattern_candidates>\ncandidate\n</pattern_candidates>"
+    messages = build_messages(
+        request,
+        rules_block=rules,
+        pattern_candidates_block=patterns,
+    )
+    user = messages[1]["content"]
+    assert user.index(rules) < user.index(patterns)
+    assert user.count("<pattern_candidates>") == 1
+    assert "<pattern_candidates>" not in messages[0]["content"]
+    assert messages[0] == build_messages(request)[0]

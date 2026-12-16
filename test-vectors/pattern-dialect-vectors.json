@@ -1,0 +1,461 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "literal_ok",
+      "pattern": "execute\\s*\\(",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "literal_unicode_ok",
+      "pattern": "用户\\s*名称",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "dot_ok",
+      "pattern": ".",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "character_class_ok",
+      "pattern": "[a-z_][a-z0-9_]*",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "negated_character_class_ok",
+      "pattern": "[^;]+",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "class_escapes_ok",
+      "pattern": "[\\d\\w\\s]+",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "group_ok",
+      "pattern": "(foo)",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "non_capturing_group_ok",
+      "pattern": "(?:foo)",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "inner_quantifier_group_ok",
+      "pattern": "(ab+)",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "quantified_group_ok",
+      "pattern": "(?:abc)+",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "alternation_ok",
+      "pattern": "foo|bar",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "nested_group_ok",
+      "pattern": "((foo))",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "exact_quantifier_ok",
+      "pattern": "a{3}",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "open_quantifier_ok",
+      "pattern": "a{2,}",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "bounded_quantifier_ok",
+      "pattern": "a{2,4}",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "max_bound_ok",
+      "pattern": "a{1000}",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "lazy_quantifier_ok",
+      "pattern": "a+?",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "lazy_bounded_quantifier_ok",
+      "pattern": "a{1,3}?",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "anchors_ok",
+      "pattern": "^foo$",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "word_boundary_ok",
+      "pattern": "\\bfoo\\b",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "escapes_ok",
+      "pattern": "a\\.b\\+c\\\\d",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "max_length_ok",
+      "pattern": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true,
+      "reason": null
+    },
+    {
+      "name": "empty",
+      "pattern": "",
+      "valid": false,
+      "reason": "empty"
+    },
+    {
+      "name": "blank",
+      "pattern": "   ",
+      "valid": false,
+      "reason": "empty"
+    },
+    {
+      "name": "too_long",
+      "pattern": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false,
+      "reason": "too_long"
+    },
+    {
+      "name": "raw_newline",
+      "pattern": "foo\nbar",
+      "valid": false,
+      "reason": "newline"
+    },
+    {
+      "name": "raw_carriage_return",
+      "pattern": "foo\rbar",
+      "valid": false,
+      "reason": "newline"
+    },
+    {
+      "name": "control_character",
+      "pattern": "foo\u0001bar",
+      "valid": false,
+      "reason": "control_character"
+    },
+    {
+      "name": "bidi_override",
+      "pattern": "foo‮bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "zero_width_space",
+      "pattern": "foo​bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "code_fence",
+      "pattern": "```foo```",
+      "valid": false,
+      "reason": "code_fence"
+    },
+    {
+      "name": "prompt_boundary_open",
+      "pattern": "foo<pattern_candidates>bar",
+      "valid": false,
+      "reason": "prompt_boundary"
+    },
+    {
+      "name": "prompt_boundary_close_case_insensitive",
+      "pattern": "foo</PATTERN_CANDIDATES>bar",
+      "valid": false,
+      "reason": "prompt_boundary"
+    },
+    {
+      "name": "lookahead",
+      "pattern": "foo(?=bar)",
+      "valid": false,
+      "reason": "lookaround"
+    },
+    {
+      "name": "negative_lookahead",
+      "pattern": "foo(?!bar)",
+      "valid": false,
+      "reason": "lookaround"
+    },
+    {
+      "name": "lookbehind",
+      "pattern": "(?<=foo)bar",
+      "valid": false,
+      "reason": "lookaround"
+    },
+    {
+      "name": "negative_lookbehind",
+      "pattern": "(?<!foo)bar",
+      "valid": false,
+      "reason": "lookaround"
+    },
+    {
+      "name": "backreference",
+      "pattern": "(a)\\1",
+      "valid": false,
+      "reason": "backreference"
+    },
+    {
+      "name": "named_backreference",
+      "pattern": "(?P=x)",
+      "valid": false,
+      "reason": "backreference"
+    },
+    {
+      "name": "named_group",
+      "pattern": "(?P<name>a)",
+      "valid": false,
+      "reason": "named_group"
+    },
+    {
+      "name": "java_named_group",
+      "pattern": "(?<name>a)",
+      "valid": false,
+      "reason": "named_group"
+    },
+    {
+      "name": "inline_flags",
+      "pattern": "(?i)foo",
+      "valid": false,
+      "reason": "inline_flags"
+    },
+    {
+      "name": "atomic_group",
+      "pattern": "(?>a)",
+      "valid": false,
+      "reason": "atomic_group"
+    },
+    {
+      "name": "possessive_quantifier",
+      "pattern": "a*+",
+      "valid": false,
+      "reason": "possessive_quantifier"
+    },
+    {
+      "name": "possessive_bounded_quantifier",
+      "pattern": "a{1,2}+",
+      "valid": false,
+      "reason": "possessive_quantifier"
+    },
+    {
+      "name": "conditional",
+      "pattern": "(?(1)a|b)",
+      "valid": false,
+      "reason": "conditional"
+    },
+    {
+      "name": "recursion",
+      "pattern": "(?R)",
+      "valid": false,
+      "reason": "recursion"
+    },
+    {
+      "name": "unicode_property",
+      "pattern": "\\p{L}+",
+      "valid": false,
+      "reason": "unicode_property"
+    },
+    {
+      "name": "unicode_property_negated",
+      "pattern": "\\P{N}",
+      "valid": false,
+      "reason": "unicode_property"
+    },
+    {
+      "name": "special_anchor",
+      "pattern": "\\Afoo",
+      "valid": false,
+      "reason": "unsupported_escape"
+    },
+    {
+      "name": "special_escape",
+      "pattern": "\\Qfoo\\E",
+      "valid": false,
+      "reason": "unsupported_escape"
+    },
+    {
+      "name": "unsupported_escape",
+      "pattern": "\\y",
+      "valid": false,
+      "reason": "unsupported_escape"
+    },
+    {
+      "name": "posix_class",
+      "pattern": "[[:alpha:]]",
+      "valid": false,
+      "reason": "posix_class"
+    },
+    {
+      "name": "character_class_intersection",
+      "pattern": "[a&&b]",
+      "valid": false,
+      "reason": "character_class_operation"
+    },
+    {
+      "name": "nested_character_class",
+      "pattern": "[[a]]",
+      "valid": false,
+      "reason": "character_class_operation"
+    },
+    {
+      "name": "comment_group",
+      "pattern": "(?#comment)a",
+      "valid": false,
+      "reason": "comment"
+    },
+    {
+      "name": "code_execution",
+      "pattern": "(?{code})",
+      "valid": false,
+      "reason": "code_execution"
+    },
+    {
+      "name": "unsupported_group",
+      "pattern": "(?'name'a)",
+      "valid": false,
+      "reason": "unsupported_group"
+    },
+    {
+      "name": "zero_width_star",
+      "pattern": "a*",
+      "valid": false,
+      "reason": "zero_width"
+    },
+    {
+      "name": "zero_width_optional",
+      "pattern": "a?",
+      "valid": false,
+      "reason": "zero_width"
+    },
+    {
+      "name": "zero_width_anchor",
+      "pattern": "^",
+      "valid": false,
+      "reason": "zero_width"
+    },
+    {
+      "name": "zero_width_empty_group",
+      "pattern": "()",
+      "valid": false,
+      "reason": "zero_width"
+    },
+    {
+      "name": "zero_width_empty_alternation",
+      "pattern": "foo|",
+      "valid": false,
+      "reason": "zero_width"
+    },
+    {
+      "name": "nested_quantifier",
+      "pattern": "(a+)+",
+      "valid": false,
+      "reason": "nested_quantifier"
+    },
+    {
+      "name": "nested_alternation_quantifier",
+      "pattern": "(a|aa)+",
+      "valid": false,
+      "reason": "nested_quantifier"
+    },
+    {
+      "name": "nested_group_quantifier",
+      "pattern": "((ab)*)*",
+      "valid": false,
+      "reason": "nested_quantifier"
+    },
+    {
+      "name": "quantifier_range",
+      "pattern": "a{5,2}",
+      "valid": false,
+      "reason": "quantifier_range"
+    },
+    {
+      "name": "quantifier_bound",
+      "pattern": "a{1001}",
+      "valid": false,
+      "reason": "quantifier_range"
+    },
+    {
+      "name": "invalid_quantifier",
+      "pattern": "a{2",
+      "valid": false,
+      "reason": "invalid_quantifier"
+    },
+    {
+      "name": "leading_quantifier",
+      "pattern": "*a",
+      "valid": false,
+      "reason": "invalid_quantifier"
+    },
+    {
+      "name": "unclosed_group",
+      "pattern": "(ab",
+      "valid": false,
+      "reason": "unclosed_group"
+    },
+    {
+      "name": "unclosed_class",
+      "pattern": "[abc",
+      "valid": false,
+      "reason": "unclosed_class"
+    },
+    {
+      "name": "empty_character_class",
+      "pattern": "[]",
+      "valid": false,
+      "reason": "empty_character_class"
+    },
+    {
+      "name": "dangling_escape",
+      "pattern": "abc\\",
+      "valid": false,
+      "reason": "dangling_escape"
+    },
+    {
+      "name": "dangling_class_escape",
+      "pattern": "[abc\\",
+      "valid": false,
+      "reason": "unclosed_class"
+    },
+    {
+      "name": "invalid_syntax",
+      "pattern": "[z-a]",
+      "valid": false,
+      "reason": "syntax"
+    }
+  ]
+}

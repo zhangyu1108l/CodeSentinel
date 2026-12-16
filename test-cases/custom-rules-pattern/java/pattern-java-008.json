@@ -1,0 +1,48 @@
+{
+  "case_id": "pattern-java-008",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/PatternExamples.java",
+    "code": "package demo;\n\nclass PatternExamples {\n    void read(javax.servlet.http.HttpServletRequest request) {\n        String name = request.getParameter(\"name\");\n        String safe = \"constant\";\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-PARAM-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PATTERN",
+      "title": "Request parameter read",
+      "description": "Request parameters must be validated before use.",
+      "instruction": "Confirm that the candidate request parameter read is validated.",
+      "pattern": "getParameter\\(",
+      "references": []
+    }
+  ],
+  "pattern_enabled": false,
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "confidence": 0.9,
+      "rule_id": "CS-SEC-PARAM-001",
+      "title": "Disabled rule claim",
+      "file_path": "src/main/java/demo/PatternExamples.java",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "The PATTERN switch is disabled.",
+      "reason": "A disabled rule never executes.",
+      "suggestion": "Do not report disabled rules.",
+      "references": []
+    }
+  ],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Switch off: no scan, no candidate, no CUSTOM finding."
+}

@@ -13,7 +13,8 @@ class RuleApiGuardTest {
     void shouldRejectUnauthenticatedCallBeforeFeatureGate() {
         RuleApiGuard guard = new RuleApiGuard(
                 new ReviewRulesProperties(false, "secret", 0, 0, 0, 0, 0, 0,
-                        0, 0));
+                        0, 0, new ReviewRulesProperties.PatternSettings(
+                                false)));
 
         RuleApiException error = assertThrows(RuleApiException.class,
                 () -> guard.check(null));
@@ -29,7 +30,8 @@ class RuleApiGuardTest {
     void shouldReturn503WhenAuthenticatedButFeatureDisabled() {
         RuleApiGuard guard = new RuleApiGuard(
                 new ReviewRulesProperties(false, "secret", 0, 0, 0, 0, 0, 0,
-                        0, 0));
+                        0, 0, new ReviewRulesProperties.PatternSettings(
+                                false)));
 
         RuleApiException error = assertThrows(RuleApiException.class,
                 () -> guard.check("secret"));
@@ -41,7 +43,8 @@ class RuleApiGuardTest {
     void shouldAllowAuthenticatedCallWhenEnabled() {
         RuleApiGuard guard = new RuleApiGuard(
                 new ReviewRulesProperties(true, "secret", 0, 0, 0, 0, 0, 0,
-                        0, 0));
+                        0, 0, new ReviewRulesProperties.PatternSettings(
+                                false)));
 
         assertDoesNotThrow(() -> guard.check("secret"));
     }
@@ -49,7 +52,8 @@ class RuleApiGuardTest {
     @Test
     void shouldFailClosedWhenNoTokenIsConfigured() {
         RuleApiGuard guard = new RuleApiGuard(
-                new ReviewRulesProperties(true, "", 0, 0, 0, 0, 0, 0, 0, 0));
+                new ReviewRulesProperties(true, "", 0, 0, 0, 0, 0, 0, 0, 0,
+                        new ReviewRulesProperties.PatternSettings(false)));
 
         assertThrows(RuleApiException.class, () -> guard.check(null));
         assertThrows(RuleApiException.class, () -> guard.check(""));

@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "description": "Phase 13.0-D Python -> Java cross-end contract fixture. Generated from the real ReviewService/attribution chain; consumed by PatternCrossEndContractTest.",
+  "task": {
+    "task_id": 1,
+    "owner": "owner",
+    "repo": "repo",
+    "repository": "owner/repo",
+    "commit_sha": "abc123",
+    "rules_enabled_at_creation": true
+  },
+  "snapshot": {
+    "schema_version": 1,
+    "snapshot_id": 42,
+    "task_id": 1,
+    "repository": "owner/repo",
+    "hash": "d8e71f30effae046db4bc7305d9d7ade43838f7b0bec4dd0c7870d90c5d2f5d3",
+    "status": "READY",
+    "reason": null,
+    "excluded_count": 0,
+    "excluded": [],
+    "items": [
+      {
+        "rule_key": "PROJ-PATTERN-001",
+        "rule_version": 2,
+        "category": "SECURITY",
+        "severity": "HIGH",
+        "languages": [
+          "JAVA"
+        ],
+        "path_globs": [],
+        "detection_type": "PATTERN",
+        "title": "Request parameter read",
+        "description": "Raw request data must be validated.",
+        "instruction": "Flag unvalidated request parameter reads.",
+        "pattern": "getParameter",
+        "references": [
+          "PROJECT-SEC-4"
+        ]
+      },
+      {
+        "rule_key": "PROJ-PROMPT-001",
+        "rule_version": 1,
+        "category": "QUALITY",
+        "severity": "MEDIUM",
+        "languages": [
+          "JAVA"
+        ],
+        "path_globs": [],
+        "detection_type": "PROMPT",
+        "title": "Authorization",
+        "description": "Handlers must authorize before business logic.",
+        "instruction": "Flag handlers without authorization.",
+        "pattern": null,
+        "references": []
+      },
+      {
+        "rule_key": "PROJ-SKIPPED-001",
+        "rule_version": 1,
+        "category": "QUALITY",
+        "severity": "LOW",
+        "languages": [
+          "JAVA"
+        ],
+        "path_globs": [
+          "**/Missing.java"
+        ],
+        "detection_type": "PROMPT",
+        "title": "Skipped rule",
+        "description": "This rule never applies to the changed file.",
+        "instruction": "No-op for the fixture.",
+        "pattern": null,
+        "references": []
+      }
+    ]
+  },
+  "python": {
+    "status": "COMPLETED",
+    "rule_execution_status": "COMPLETE",
+    "wire": {
+      "commit_sha": "abc123",
+      "status": "COMPLETED",
+      "findings": [
+        {
+          "category": "SECURITY",
+          "severity": "HIGH",
+          "confidence": 0.9,
+          "rule_id": "PROJ-PATTERN-001",
+          "title": "Model title",
+          "file_path": "src/main/java/demo/A.java",
+          "start_line": 5,
+          "end_line": 5,
+          "description": "description",
+          "reason": "reason",
+          "suggestion": "suggestion",
+          "references": [],
+          "rule_source": "CUSTOM",
+          "rule_version": 2
+        },
+        {
+          "category": "BUG",
+          "severity": "MEDIUM",
+          "confidence": 0.8,
+          "rule_id": "PROJ-PROMPT-001",
+          "title": "Model title",
+          "file_path": "src/main/java/demo/A.java",
+          "start_line": 5,
+          "end_line": 5,
+          "description": "description",
+          "reason": "reason",
+          "suggestion": "suggestion",
+          "references": [],
+          "rule_source": "CUSTOM",
+          "rule_version": 1
+        },
+        {
+          "category": "PERFORMANCE",
+          "severity": "LOW",
+          "confidence": 0.7,
+          "rule_id": "CWE-89",
+          "title": "Model title",
+          "file_path": "src/main/java/demo/A.java",
+          "start_line": 5,
+          "end_line": 5,
+          "description": "description",
+          "reason": "reason",
+          "suggestion": "suggestion",
+          "references": [],
+          "rule_source": "AI"
+        }
+      ],
+      "rule_execution": {
+        "schema_version": 1,
+        "snapshot_id": 42,
+        "status": "COMPLETE",
+        "totals": {
+          "checked_count": 2,
+          "skipped_count": 1,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "excluded": [],
+        "records": [
+          {
+            "rule_key": "PROJ-PATTERN-001",
+            "rule_version": 2,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 1,
+            "duration_ms": null
+          },
+          {
+            "rule_key": "PROJ-PROMPT-001",
+            "rule_version": 1,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 1,
+            "duration_ms": null
+          },
+          {
+            "rule_key": "PROJ-SKIPPED-001",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "PATH_MISMATCH",
+            "finding_count": 0,
+            "duration_ms": null
+          }
+        ]
+      }
+    },
+    "rejected": [
+      {
+        "rule_id": "PROJ-PATTERN-001",
+        "code": "pattern_candidate_mismatch"
+      },
+      {
+        "rule_id": "PROJ-SKIPPED-001",
+        "code": "rule_not_executed"
+      }
+    ]
+  },
+  "java_cases": [
+    {
+      "name": "python_result_accepted",
+      "mutations": [],
+      "expected": "ACCEPT",
+      "expected_reason": null
+    },
+    {
+      "name": "forged_pattern_category",
+      "mutations": [
+        {
+          "path": "/findings/0/category",
+          "value": "BUG"
+        }
+      ],
+      "expected": "REJECT",
+      "expected_reason": "PATTERN CUSTOM category"
+    },
+    {
+      "name": "forged_pattern_severity",
+      "mutations": [
+        {
+          "path": "/findings/0/severity",
+          "value": "LOW"
+        }
+      ],
+      "expected": "REJECT",
+      "expected_reason": "CUSTOM severity"
+    },
+    {
+      "name": "forged_pattern_version",
+      "mutations": [
+        {
+          "path": "/findings/0/rule_version",
+          "value": 3
+        }
+      ],
+      "expected": "REJECT",
+      "expected_reason": "CUSTOM rule_version"
+    },
+    {
+      "name": "forged_unknown_custom_key",
+      "mutations": [
+        {
+          "path": "/findings/0/rule_id",
+          "value": "PROJ-UNKNOWN-001"
+        }
+      ],
+      "expected": "REJECT",
+      "expected_reason": "does not exist in the task snapshot"
+    },
+    {
+      "name": "wrong_snapshot_association",
+      "mutations": [
+        {
+          "path": "/rule_execution/snapshot_id",
+          "value": 999
+        }
+      ],
+      "expected": "REJECT",
+      "expected_reason": "snapshot_id does not match"
+    },
+    {
+      "name": "prompt_category_compat",
+      "mutations": [
+        {
+          "path": "/findings/1/category",
+          "value": "PERFORMANCE"
+        }
+      ],
+      "expected": "ACCEPT",
+      "expected_reason": null
+    },
+    {
+      "name": "ai_unknown_key_compat",
+      "mutations": [
+        {
+          "path": "/findings/2/rule_source",
+          "value": null
+        },
+        {
+          "path": "/findings/2/rule_version",
+          "value": null
+        }
+      ],
+      "expected": "ACCEPT",
+      "expected_reason": null
+    },
+    {
+      "name": "ai_on_snapshot_key_rejected",
+      "mutations": [
+        {
+          "path": "/findings/2/rule_id",
+          "value": "PROJ-PROMPT-001"
+        }
+      ],
+      "expected": "REJECT",
+      "expected_reason": "must not be attributed to AI"
+    }
+  ]
+}

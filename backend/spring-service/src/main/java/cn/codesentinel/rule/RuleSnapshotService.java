@@ -182,10 +182,24 @@ public class RuleSnapshotService {
         if (payload.schemaVersion() != ReviewRulesProperties.SCHEMA_VERSION) {
             return payload.withUnavailable(REASON_SCHEMA_UNSUPPORTED);
         }
-        if (payload.items().stream().anyMatch(item ->
-                !RuleDetectionType.PROMPT.name().equals(item.detectionType())
-                        || item.pattern() != null)) {
-            return payload.withUnavailable(REASON_RULE_TYPE_UNSUPPORTED);
+        for (RulePayloadItem item : payload.items()) {
+            if (RuleDetectionType.PATTERN.name().equals(
+                    item.detectionType())) {
+                if (!RulePatternValidator.validate(item.pattern()).valid()) {
+                    log.error("Rule snapshot for task {} contains an invalid "
+                            + "PATTERN pattern for rule {}", taskId,
+                            item.ruleKey());
+                    return payload.withUnavailable(REASON_INVALID_SNAPSHOT);
+                }
+            } else if (RuleDetectionType.PROMPT.name().equals(
+                    item.detectionType())) {
+                if (item.pattern() != null) {
+                    return payload.withUnavailable(
+                            REASON_RULE_TYPE_UNSUPPORTED);
+                }
+            } else {
+                return payload.withUnavailable(REASON_RULE_TYPE_UNSUPPORTED);
+            }
         }
         if (payload.items().stream().anyMatch(item ->
                 !validLanguages(item.languages()))) {

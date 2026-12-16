@@ -1,9 +1,12 @@
 """Shared deterministic fixtures for Phase 12.5-B rule execution tests."""
 
+from app.context.file_context_builder import split_lines
 from app.rules.canonical import hash_items
 from app.rules.models import RuleSpec
 from app.schemas.code_context import (
+    ChangedRange,
     CodeContext,
+    FileContent,
     FileContext,
     FileDiff,
     FileStatus,
@@ -55,8 +58,42 @@ def make_payload(
     }
 
 
-def make_file_context(path="src/A.java", status=FileStatus.MODIFIED):
-    return FileContext(file_diff=FileDiff(path=path, status=status))
+def make_file_context(
+    path="src/A.java",
+    status=FileStatus.MODIFIED,
+    *,
+    content=None,
+    changed_ranges=(),
+    content_available=None,
+):
+    """Build one FileContext; content-bearing variants keep the diff contract."""
+    ranges = [
+        item
+        if isinstance(item, ChangedRange)
+        else ChangedRange(start_line=item[0], end_line=item[1])
+        for item in changed_ranges
+    ]
+    file_diff = FileDiff(
+        path=path,
+        status=status,
+        changed_ranges=ranges,
+    )
+    if content is None:
+        return FileContext(
+            file_diff=file_diff,
+            content_available=(
+                False if content_available is None else content_available
+            ),
+        )
+    lines = split_lines(content)
+    return FileContext(
+        file_diff=file_diff,
+        content=FileContent(path=path, content=content),
+        line_count=len(lines),
+        content_available=(
+            True if content_available is None else content_available
+        ),
+    )
 
 
 def make_context(paths=("src/A.java",)):

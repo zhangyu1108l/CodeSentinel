@@ -130,6 +130,15 @@ public class RuleFindingValidator {
             throw reject(index,
                     "CUSTOM severity must equal the snapshot severity");
         }
+        // D9: only PATTERN findings take the snapshot category on the
+        // Python side. Re-check it here for PATTERN only, so historical
+        // PROMPT payloads keep their Phase 12 category semantics.
+        if (RuleDetectionType.PATTERN.name().equals(item.detectionType())
+                && !java.util.Objects.equals(item.category(),
+                        finding.category())) {
+            throw reject(index,
+                    "PATTERN CUSTOM category must equal the snapshot category");
+        }
     }
 
     private static ReviewResultRejectedException reject(int index,

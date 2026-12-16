@@ -2622,6 +2622,1122 @@
         "excluded": [],
         "finding_decisions": []
       }
+    },
+    {
+      "name": "pattern_checked_with_candidates",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "COMPLETE",
+        "review_status": "COMPLETED",
+        "totals": {
+          "checked_count": 1,
+          "skipped_count": 0,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_no_match_skipped",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "NO_MATCH",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "COMPLETE",
+        "review_status": "COMPLETED",
+        "totals": {
+          "checked_count": 0,
+          "skipped_count": 1,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "NO_MATCH",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_content_unavailable_skipped",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "CONTENT_UNAVAILABLE",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "COMPLETE",
+        "review_status": "COMPLETED",
+        "totals": {
+          "checked_count": 0,
+          "skipped_count": 1,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "CONTENT_UNAVAILABLE",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_compile_error_partial",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "FAILED",
+            "reason": "PATTERN_COMPILE_ERROR",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "PARTIAL",
+        "review_status": "DEGRADED",
+        "totals": {
+          "checked_count": 0,
+          "skipped_count": 0,
+          "failed_count": 1,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "FAILED",
+            "reason": "PATTERN_COMPILE_ERROR",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_timeout_partial",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "FAILED",
+            "reason": "PATTERN_TIMEOUT",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "PARTIAL",
+        "review_status": "DEGRADED",
+        "totals": {
+          "checked_count": 0,
+          "skipped_count": 0,
+          "failed_count": 1,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "FAILED",
+            "reason": "PATTERN_TIMEOUT",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_budget_exceeded_partial",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "FAILED",
+            "reason": "PATTERN_BUDGET_EXCEEDED",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "PARTIAL",
+        "review_status": "DEGRADED",
+        "totals": {
+          "checked_count": 0,
+          "skipped_count": 0,
+          "failed_count": 1,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "FAILED",
+            "reason": "PATTERN_BUDGET_EXCEEDED",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_skipped_with_prompt_checked",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "63dcd474e0a7535e4e5b71f6116bed8294214bbc5cd85823517ec108f144aba5",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-AUTH-001",
+              "rule_version": 3,
+              "category": "SECURITY",
+              "severity": "HIGH",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*Controller.java"
+              ],
+              "detection_type": "PROMPT",
+              "title": "Controllers must authorize",
+              "description": "Every handler must check authorization before business logic.",
+              "instruction": "Flag handlers that read request data without an authorization check.",
+              "pattern": null,
+              "references": [
+                "PROJECT-SEC-3"
+              ]
+            },
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-AUTH-001",
+            "rule_version": 3,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          },
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "NO_MATCH",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "COMPLETE",
+        "review_status": "COMPLETED",
+        "totals": {
+          "checked_count": 1,
+          "skipped_count": 1,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-AUTH-001",
+            "rule_version": 3,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          },
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "NO_MATCH",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_failed_with_prompt_checked",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "63dcd474e0a7535e4e5b71f6116bed8294214bbc5cd85823517ec108f144aba5",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-AUTH-001",
+              "rule_version": 3,
+              "category": "SECURITY",
+              "severity": "HIGH",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*Controller.java"
+              ],
+              "detection_type": "PROMPT",
+              "title": "Controllers must authorize",
+              "description": "Every handler must check authorization before business logic.",
+              "instruction": "Flag handlers that read request data without an authorization check.",
+              "pattern": null,
+              "references": [
+                "PROJECT-SEC-3"
+              ]
+            },
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-AUTH-001",
+            "rule_version": 3,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          },
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "FAILED",
+            "reason": "PATTERN_TIMEOUT",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "PARTIAL",
+        "review_status": "DEGRADED",
+        "totals": {
+          "checked_count": 1,
+          "skipped_count": 0,
+          "failed_count": 1,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-AUTH-001",
+            "rule_version": 3,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          },
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "FAILED",
+            "reason": "PATTERN_TIMEOUT",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_checked_zero_findings",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "COMPLETE",
+        "review_status": "COMPLETED",
+        "totals": {
+          "checked_count": 1,
+          "skipped_count": 0,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_language_mismatch",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "LANGUAGE_MISMATCH",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "COMPLETE",
+        "review_status": "COMPLETED",
+        "totals": {
+          "checked_count": 0,
+          "skipped_count": 1,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "LANGUAGE_MISMATCH",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_path_mismatch",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "PATH_MISMATCH",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "COMPLETE",
+        "review_status": "COMPLETED",
+        "totals": {
+          "checked_count": 0,
+          "skipped_count": 1,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "PATH_MISMATCH",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "pattern_disabled",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "DISABLED",
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "COMPLETE",
+        "review_status": "COMPLETED",
+        "totals": {
+          "checked_count": 0,
+          "skipped_count": 1,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "SKIPPED",
+            "reason": "DISABLED",
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "ready_pattern_valid",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "081829310c0bd844bb0f76fc832f4077e89471aa0b7d700be57ccc0d2f4696a1",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-003",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "System\\.exit\\s*\\(",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          }
+        ],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "READY",
+        "gate_reason": null,
+        "build_status": "COMPLETE",
+        "review_status": "COMPLETED",
+        "totals": {
+          "checked_count": 1,
+          "skipped_count": 0,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [
+          {
+            "rule_key": "PROJ-PAT-003",
+            "rule_version": 1,
+            "status": "CHECKED",
+            "reason": null,
+            "finding_count": 0
+          }
+        ],
+        "excluded": [],
+        "finding_decisions": []
+      }
+    },
+    {
+      "name": "unavailable_pattern_invalid",
+      "gate": {
+        "rules_enabled_at_creation": true,
+        "rules": {
+          "schema_version": 1,
+          "snapshot_id": 42,
+          "task_id": 123,
+          "repository": "owner/repo",
+          "hash": "3e11af4ec553bcff63bc7a4b2d2e5f39593f7d386e286b62c3de0cef84aa55d2",
+          "status": "READY",
+          "reason": null,
+          "excluded_count": 0,
+          "excluded": [],
+          "items": [
+            {
+              "rule_key": "PROJ-PAT-004",
+              "rule_version": 1,
+              "category": "SECURITY",
+              "severity": "MEDIUM",
+              "languages": [
+                "JAVA"
+              ],
+              "path_globs": [
+                "**/*.java"
+              ],
+              "detection_type": "PATTERN",
+              "title": "Forbidden System.exit",
+              "description": "Changed Java code must not terminate the JVM directly.",
+              "instruction": "Flag direct System.exit calls in changed lines.",
+              "pattern": "foo(?=bar)",
+              "references": [
+                "PROJECT-SEC-4"
+              ]
+            }
+          ]
+        },
+        "task_id": 123,
+        "repository": "owner/repo"
+      },
+      "execution": {
+        "records": [],
+        "budget_exclusions": []
+      },
+      "expected": {
+        "gate_status": "UNAVAILABLE",
+        "gate_reason": "invalid_snapshot",
+        "build_status": "UNAVAILABLE",
+        "review_status": "DEGRADED",
+        "totals": {
+          "checked_count": 0,
+          "skipped_count": 0,
+          "failed_count": 0,
+          "budget_excluded_count": 0
+        },
+        "records": [],
+        "excluded": [],
+        "finding_decisions": []
+      }
     }
   ]
 }

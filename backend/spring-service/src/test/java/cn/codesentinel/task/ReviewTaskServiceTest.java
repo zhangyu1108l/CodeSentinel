@@ -34,9 +34,11 @@ class ReviewTaskServiceTest {
 
     private static final int MAX_RETRIES = 3;
     private static final ReviewRulesProperties RULES_DISABLED =
-            new ReviewRulesProperties(false, "token", 0, 0, 0, 0, 0, 0, 0, 0);
+            new ReviewRulesProperties(false, "token", 0, 0, 0, 0, 0, 0, 0, 0,
+                    new ReviewRulesProperties.PatternSettings(false));
     private static final ReviewRulesProperties RULES_ENABLED =
-            new ReviewRulesProperties(true, "token", 0, 0, 0, 0, 0, 0, 0, 0);
+            new ReviewRulesProperties(true, "token", 0, 0, 0, 0, 0, 0, 0, 0,
+                    new ReviewRulesProperties.PatternSettings(false));
 
     @Mock
     private ReviewTaskRepository repository;

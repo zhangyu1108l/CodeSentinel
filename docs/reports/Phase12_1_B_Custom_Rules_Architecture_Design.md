@@ -3607,6 +3607,96 @@ ReviewTaskResult 不新增必填字段
 
 ---
 
+## 附录 G：Phase 13.0-A PATTERN 设计冻结记录（2026-12-11）
+
+> 本附录是 Phase 13.0-A 的追溯记录，不修改 REV 3.2 正文、附录 D/E/F 或既有决策。
+> Phase 12 的 PATTERN 延后决策（§15）在 13.0-A 时点仍然有效：**PATTERN 尚未实现**。
+> 新设计基线见 `docs/reports/Phase13_0_A_Design.md`；本附录只记录它与 REV 3.2 的关系。
+
+### G.1 关系说明
+
+- REV 3.2 仍是 Phase 12 的当前契约；本附录不是 REV 3.3，不撤销任何已验收决策。
+- REV 3.2 §15 的“PATTERN 延后、不引入 `regex`、不执行用户正则”是 Phase 12 的历史事实；13.0-A 只冻结后续设计，不改变 Phase 12 行为。
+- 13.0-A 仅修改文档；未修改 Java/Python 业务代码、测试、SQL、依赖或数据库。
+- 分支：`feature/phase13-0-pattern-rules`；基线：`origin/main @ beb12595bdfbd82208ff6af0f632d6be24a9f16e`。
+
+### G.2 D1–D14 摘要
+
+| ID | 13.0 决策 |
+|---|---|
+| D1 | PATTERN 扫描只产生候选；候选必须由 LLM 结合代码上下文确认后才成为 Finding |
+| D2 | 使用 `regex` 库 + 单次匹配超时（50ms/行），不使用无超时的 `re` |
+| D3 | 新增 5 个原因码：`NO_MATCH`、`CONTENT_UNAVAILABLE`、`PATTERN_COMPILE_ERROR`、`PATTERN_TIMEOUT`、`PATTERN_BUDGET_EXCEEDED` |
+| D4 | `schema_version` 保持 1；Java 先接受新原因码，Python 后发送 |
+| D5 | `pattern` 最大 200 字符；现有 `VARCHAR(200)` 足够，不做数据库迁移 |
+| D6 | 只允许可移植 Regex 子集；Java 写入与 Python gate 共用白名单与共享向量 |
+| D7 | 独立 `review.rules.pattern.enabled` / `REVIEW_RULES_PATTERN_ENABLED`，默认 false |
+| D8 | 候选放在独立 `<pattern_candidates>` 块；不含 Regex 原文、文件源码或匹配片段 |
+| D9 | PATTERN CUSTOM Finding 的 category / severity / rule_version 由快照覆盖；Java 只对 PATTERN 复核 category |
+| D10 | `executed_keys` 守卫：只有 CHECKED 规则允许 CUSTOM Finding；PATTERN Finding 必须与已提交候选行重叠 |
+| D11 | 初始预算：50ms/行、2s/任务、20 候选/规则、50 候选/任务、5000 changed lines |
+| D12 | `asyncio.to_thread` + 进程级并发上限 2；扫描保持同步纯函数 |
+| D13 | 固定 `regex==2026.5.9`；13.0-C 才修改 `agent/requirements.txt` |
+| D14 | 从最新 `origin/main` 创建分支；13.0-A 不提交、不推送、不合并 |
+
+### G.3 契约增量
+
+- `RuleExecutionStatus` 不变：`CHECKED` / `SKIPPED` / `FAILED` / `BUDGET_EXCLUDED`。
+- `RuleExecutionReason` 增加 5 个大写记录原因；快照不可用原因仍为小写 snake_case。
+- `RuleExecutionPayload` 顶层字段不变；不新增 `candidate_count` / `truncated` 字段。
+- `RulePayload` / `RuleSpec` 不新增字段；`pattern` 字段已存在。
+- `rule_definition.pattern` 与 `rule_snapshot_item.pattern` 已是 `VARCHAR(200)`，13.0 不新增 DDL。
+- `rule_snapshot.payload_json` 已包含 pattern；canonical hash 已把 pattern 纳入。
+
+### G.4 状态语义（与 REV 3.2 一致）
+
+| 组合 | 任务状态 | review 状态 |
+|---|---|---|
+| `SKIPPED/NO_MATCH` + `SKIPPED/CONTENT_UNAVAILABLE` | `COMPLETE` | `COMPLETED`（快照 DEGRADED 时仍可 DEGRADED） |
+| `CHECKED` + `SKIPPED` | `COMPLETE` | `COMPLETED` |
+| `FAILED/PATTERN_*` | `PARTIAL` | `DEGRADED` |
+| `FAILED` + `CHECKED` | `PARTIAL` | `DEGRADED` |
+| `BUDGET_EXCLUDED`（解析排除） | `PARTIAL` | `DEGRADED` |
+
+关键不变量：
+
+- `SKIPPED` 永不单独导致 `PARTIAL`；
+- `FAILED` / `BUDGET_EXCLUDED` 才导致 `PARTIAL`；
+- `NO_MATCH` 是 `SKIPPED` 原因，不是 `FAILED`；
+- `PATTERN_TIMEOUT` / `PATTERN_COMPILE_ERROR` / `PATTERN_BUDGET_EXCEEDED` 是 `FAILED` 原因，必须 `PARTIAL`。
+
+### G.5 13.0-B–E 批次
+
+| 批次 | 范围 | 依赖 | 开关 |
+|---|---|---|---|
+| 13.0-B | Java PATTERN 准入、快照、结果原因码、方言 | 无 | false |
+| 13.0-C | Python gate、扫描器、原因码、`regex` 依赖 | B | false |
+| 13.0-D | 生产接入、候选块、`executed_keys`、Java category | C | false |
+| 13.0-E | 共享向量、评测、安全、文档、小流量放量 | D | canary true |
+
+### G.6 未改变的历史事实
+
+- REV 3.1 / REV 3.2 的验收状态不变；
+- Q1–Q12 仍全部 CLOSED；
+- Q8 `IMMEDIATE_ACTIVATION`、Q10 `OUT_OF_SCOPE` 不变；
+- Phase 12 的 PROMPT-only 行为、状态语义、共享向量 34 案例不变；
+- 附录 D/E/F 原文保留；
+- 13.0-A 不修改 `DEVELOPMENT_STATUS.md` 之外的 Phase 12 历史结论。
+
+### G.7 本轮变更记录
+
+| 文件 | 变更 |
+|---|---|
+| `docs/reports/Phase13_0_A_Design.md` | 新增：13.0-A 设计冻结稿 |
+| `docs/CUSTOM_RULES.md` | 新增 §17；标注 PATTERN 未实现；更新配置/限制说明 |
+| `docs/DEVELOPMENT_STATUS.md` | 新增 13.0-A 进度记录；保留 Phase 12 历史 |
+| 本文件 | 新增附录 G；不覆盖 REV 3.2 历史 |
+
+> 13.0-A 未安装 `regex`、未执行数据库迁移、未运行 Phase 12 全量测试、未提交/推送/合并。
+> 4 个 Phase 10 未跟踪报告保持原样。
+
+---
+
 **文档结束**
 
 > 本文件是 Phase 12.1-B 的设计交付物。

@@ -89,6 +89,31 @@ class TestStatusDerivation:
         assert result.expected_review_status == COMPLETED
         assert result.payload.totals.skipped_count == 1
 
+    @pytest.mark.parametrize("reason", ["NO_MATCH", "CONTENT_UNAVAILABLE"])
+    def test_pattern_skip_reasons_never_trigger_partial(self, reason):
+        result = build(
+            gate(True, payload()), [skipped(reason=reason)]
+        )
+        assert result.payload.status is RuleExecutionTaskStatus.COMPLETE
+        assert result.expected_review_status == COMPLETED
+        assert result.payload.records[0].reason.value == reason
+
+    @pytest.mark.parametrize(
+        "reason",
+        [
+            "PATTERN_COMPILE_ERROR",
+            "PATTERN_TIMEOUT",
+            "PATTERN_BUDGET_EXCEEDED",
+        ],
+    )
+    def test_pattern_failure_reasons_force_partial(self, reason):
+        result = build(
+            gate(True, payload()), [failed(reason=reason)]
+        )
+        assert result.payload.status is RuleExecutionTaskStatus.PARTIAL
+        assert result.expected_review_status == DEGRADED
+        assert result.payload.records[0].reason.value == reason
+
     def test_failed_forces_partial_and_degraded_review(self):
         result = build(gate(True, payload()), [failed()])
         assert result.payload.status is RuleExecutionTaskStatus.PARTIAL

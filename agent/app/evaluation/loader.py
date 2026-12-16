@@ -40,10 +40,11 @@ def load_case(path: Path) -> EvalCase:
 def load_cases(root: Path | None = None) -> list[EvalCase]:
     """Load every base case below root, ordered by case_id.
 
-    ``test-cases/custom-rules`` is a separate corpus with its own schema
-    and loader (Phase 12.6-D); it must never be parsed as a Phase 8.8
-    EvalCase. Fails loudly on duplicate case ids so two files can never
-    silently overwrite each other in the metrics.
+    ``test-cases/custom-rules`` and ``test-cases/custom-rules-pattern``
+    are separate corpora with their own schema and loaders (Phase 12.6-D /
+    Phase 13.0-E); neither may be parsed as a Phase 8.8 EvalCase. Fails
+    loudly on duplicate case ids so two files can never silently overwrite
+    each other in the metrics.
     """
     base = Path(root) if root is not None else default_cases_root()
     if not base.is_dir():
@@ -51,7 +52,10 @@ def load_cases(root: Path | None = None) -> list[EvalCase]:
     cases = [
         load_case(path)
         for path in sorted(base.rglob("*.json"))
-        if "custom-rules" not in path.relative_to(base).parts
+        if not any(
+            part.startswith("custom-rules")
+            for part in path.relative_to(base).parts
+        )
     ]
     seen: set[str] = set()
     for case in cases:

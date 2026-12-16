@@ -43,6 +43,8 @@ review:
     internal-token: ${REVIEW_HISTORY_INTERNAL_TOKEN:}
   rules:
     enabled: ${REVIEW_RULES_ENABLED:false}
+    pattern:
+      enabled: ${REVIEW_RULES_PATTERN_ENABLED:false}
     internal-token: ${REVIEW_RULES_INTERNAL_TOKEN:}
     max-rules: ${REVIEW_RULES_MAX_RULES:50}
     max-instruction-chars: ${REVIEW_RULES_MAX_INSTRUCTION_CHARS:500}
