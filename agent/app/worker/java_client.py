@@ -35,6 +35,7 @@ class JavaServiceClient:
     def mark_running(self, task_id: int) -> None:
         token = self._require_internal_token(task_id)
         url = f"{self.base_url}/api/tasks/{task_id}/running"
+        # E2E fixture: touched to exercise modified-file context.
         try:
             resp = httpx.post(
                 url,
