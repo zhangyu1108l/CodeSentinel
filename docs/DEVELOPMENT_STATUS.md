@@ -19,19 +19,19 @@
 
 ## 当前阶段
 
-**Phase 13.0：PATTERN / Regex 已实现 — ✅ 13.0-A–J 完成，生产默认关闭（2026-12-18；PR #11 待合并）**
+**Phase 13.0：PATTERN / Regex 已实现 — ✅ 13.0-A–J 完成并合并 `main`，生产默认关闭（2026-12-18；PR #11 / merge `3e51d4c`）**
 
 > Phase 12 历史状态在下方相应段落中保留原文（不改写）；Phase 12 合并事实见 PR #10。
 
 ## 下一阶段
 
-**等待 PR #11 合并；合并后按 Phase 13 发布顺序决定是否小范围开启 PATTERN，默认双端开关保持 `false`。**
+**Phase 13.0 已合并 `main`；按发布顺序决定是否小范围开启 PATTERN，默认双端开关保持 `false`；Phase 14 尚未开始。**
 
 ## 当前任务
 
 Phase 1–11 已全部完成并合并 `main`：Phase 10 通过 PR #8 合并（merge commit `27e3a41`，2026-11-10），Phase 11 Dashboard 通过 PR #9 合并（merge commit `8d984fb`，2026-11-16），六项目标 6/6，11.3-C 结论为 **PASS WITH WARNINGS**，11.3-D 文档收尾与 11.4-A 报告验收已完成。Phase 12 Custom Rules 的 12.1–12.7 已完成；12.7 文档审计（E）、提交前清理（F）与暂存清单预检（G）均已完成。REV 3.2 于 2026-12-09 验收为 **ACCEPTED**，D1–D8 全部 **IMPLEMENTED**；D4 迁移已执行，30 VERIFY 返回 `migration_status=PASS`，历史 8 条任务均为 `rules_enabled_at_creation=0`。Phase 12 目前已在临时分支 `feature/phase12-4-python-snapshot-ingestion` 上提交并推送，等待 PR 审核与合并，尚未合并 `main`（历史原文；合并事实见 PR #10）；仓库仍无 CI，真实 GitHub PR 全链路 E2E 与 Publisher → History → Query 接缝 E2E 仍未覆盖，本地 `.env` 仍需配置 `REVIEW_HISTORY_INTERNAL_TOKEN`。
 
-2026-12-18：Phase 13.0-A–J 已在分支 `feature/phase13-0-pattern-rules` 上完成最终独立复核与硬化，并提交 PR #11（待合并）。本轮修复 P2-1 共享仓库路径规则、P2-2 `content_truncated` fail-closed 传播、P3-1 PROMPT 候选块边界拒绝，并确保 Python PATTERN 开关关闭时 gate 不调用 `regex.compile`、扫描器不运行；新增 59 例仓库路径共享向量。Java/Python 双端 pattern 开关保持 `false`；未连接真实 GitHub / DeepSeek / MySQL / Redis，未执行数据库迁移；4 个 Phase 10 未跟踪报告保持原样。详细结果见 `docs/CUSTOM_RULES.md` §15–§17、`docs/reports/Phase13_INDEX.md` 与下方开发记录。
+2026-12-18：Phase 13.0-A–J 已在分支 `feature/phase13-0-pattern-rules` 上完成最终独立复核与硬化，并通过 PR #11 合并 `main`（merge commit `3e51d4c`）。本轮修复 P2-1 共享仓库路径规则、P2-2 `content_truncated` fail-closed 传播、P3-1 PROMPT 候选块边界拒绝，并确保 Python PATTERN 开关关闭时 gate 不调用 `regex.compile`、扫描器不运行；新增 59 例仓库路径共享向量。Java/Python 双端 pattern 开关保持 `false`；未连接真实 GitHub / DeepSeek / MySQL / Redis，未执行数据库迁移；4 个 Phase 10 未跟踪报告保持原样。详细结果见 `docs/CUSTOM_RULES.md` §15–§17、`docs/reports/Phase13_INDEX.md` 与下方开发记录。
 
 全新复跑证据（2026-12-18）：Python 全量 **3636 passed / 8 skipped**；Java 全量 **804 tests / 0 failures / 0 errors / 0 skipped**；PATTERN 定向 Python **506 passed**、Java **142 tests**；PATTERN 评测 10 例仍为历史 Fake LLM 结果 **TP=5 / FP=0 / FN=1**，Precision **1.0000**、Recall **0.8333**、F1 **0.9091**、Duplicate Rate **0.0000**、candidate confirmation **4/6=0.6667**。评测与 canary 使用确定性 Fake LLM / Fake PR Context；真实 DeepSeek 质量与真实 GitHub PR canary **未测量**。
 
@@ -50,10 +50,10 @@ Phase 9  GitHub 评论              ✅ 已完成并合并 main（PR #7 / merge 
 Phase 10 MySQL 历史记录           ✅ 已完成并合并 main（PR #8 / merge `27e3a41`；合并后验证 PASS；445 单元 + 50 MySQL IT；2715 Python passed / 8 skipped）
 Phase 11 Dashboard               ✅ 已完成并合并 main（PR #9 / merge `8d984fb`；11.3-C PASS WITH WARNINGS；11.4-A 报告验收通过；6/6；12.0-B 测试 PASS）
 Phase 12 Custom Rules            ✅ 已完成并合并 main（PR #10；12.1–12.7；REV 3.2 / D1–D8；D4 VERIFY PASS；历史行保留原文）
-Phase 13.0 PATTERN / Regex       ✅ 13.0-A–J 完成（PATTERN 已实现并测试；默认关闭；PR #11 待合并）
+Phase 13.0 PATTERN / Regex       ✅ 13.0-A–J 完成并合并 main（PR #11 / merge `3e51d4c`；默认关闭）
 ```
 
-Phase 1–11 已全部完成；Phase 11 Dashboard 六项目标已实现，并已通过 PR #9 合并 `main`（merge commit `8d984fb`，2026-11-16）：11.3-C 审计为 PASS WITH WARNINGS，11.3-D 文档收尾与 11.4-A 报告验收已完成，Phase 12.0-B 测试验证 PASS。Phase 12.1–12.7 已完成并合并 `main`（PR #10），REV 3.2 于 2026-12-09 验收为 ACCEPTED，D1–D8 全部 IMPLEMENTED。Phase 13.0-A–J 已完成：PATTERN / Regex 实现、共享向量、评测、安全审计、受控 canary、文档收尾与最终复核硬化均完成；生产默认关闭，PR #11 待合并。
+Phase 1–11 已全部完成；Phase 11 Dashboard 六项目标已实现，并已通过 PR #9 合并 `main`（merge commit `8d984fb`，2026-11-16）：11.3-C 审计为 PASS WITH WARNINGS，11.3-D 文档收尾与 11.4-A 报告验收已完成，Phase 12.0-B 测试验证 PASS。Phase 12.1–12.7 已完成并合并 `main`（PR #10），REV 3.2 于 2026-12-09 验收为 ACCEPTED，D1–D8 全部 IMPLEMENTED。Phase 13.0-A–J 已完成：PATTERN / Regex 实现、共享向量、评测、安全审计、受控 canary、文档收尾与最终复核硬化均完成；生产默认关闭，已合并 `main`（PR #11 / merge `3e51d4c`）。
 
 ---
 
@@ -1655,7 +1655,7 @@ MVP 完成后：
 >
 > **Phase 12：Custom Rules — ✅ 已完成并合并 `main`（PR #10，2026-12-10）。** REV 3.2 设计于 2026-12-09 **ACCEPTED**，D1–D8 全部 **IMPLEMENTED**；D4 迁移已执行且 30 VERIFY = PASS。阶段索引见 `docs/reports/Phase12_INDEX.md`，使用说明见 `docs/CUSTOM_RULES.md`。
 >
-> **Phase 13.0：PATTERN / Regex — ✅ 13.0-A–J 完成（2026-12-18），生产默认关闭，PR #11 待合并。** D1–D14 已实现；5 个原因码、88 例方言向量、59 例仓库路径向量、48 例执行向量、跨端 fixture、10 例 PATTERN 评测语料、Fake LLM E2E、安全审计、受控 canary 与最终复核硬化均完成。未连接真实 GitHub / DeepSeek / MySQL / Redis；真实模型质量与真实 PR canary 未测量；残留 P3-2 Unicode Regex 语义差异、P3-3 许可等待不计入 2s 预算。设计基线见 `docs/reports/Phase13_0_A_Design.md`。
+> **Phase 13.0：PATTERN / Regex — ✅ 13.0-A–J 完成并合并 `main`（PR #11 / merge `3e51d4c`，2026-12-18），生产默认关闭。** D1–D14 已实现；5 个原因码、88 例方言向量、59 例仓库路径向量、48 例执行向量、跨端 fixture、10 例 PATTERN 评测语料、Fake LLM E2E、安全审计、受控 canary 与最终复核硬化均完成。未连接真实 GitHub / DeepSeek / MySQL / Redis；真实模型质量与真实 PR canary 未测量；残留 P3-2 Unicode Regex 语义差异、P3-3 许可等待不计入 2s 预算。设计基线见 `docs/reports/Phase13_0_A_Design.md`。
 
 ## Dashboard
 
@@ -1733,8 +1733,8 @@ MVP 完成后：
 | 数据库 | ✅ `custom_rules.sql` / `custom_rules_alter.sql` 已执行；D4 `rules_enabled_at_creation` 迁移已执行，30 VERIFY = PASS |
 | 测试证据 | Python 定向 174 passed；Java B/C 契约 96 tests；D4 冻结/迁移 37 tests；共享向量 34 类；评测 38 例（26 正 / 12 负）RESULT PASS（以上为 Phase 12.6 / 12.7-C 历史结果；最终收尾轮未重新运行测试） |
 | 规则管理页面 | ⬜ OUT_OF_SCOPE（Phase 12.7 不新增） |
-| PATTERN / Regex | ✅ Phase 13.0-A–J 已实现并测试；生产默认关闭；PR #11 待合并 |
-| 合并状态 | ✅ Phase 12 已合并 `main`（PR #10）；Phase 13.0 PR #11 待合并 |
+| PATTERN / Regex | ✅ Phase 13.0-A–J 已实现并测试；生产默认关闭；已合并 `main`（PR #11 / merge `3e51d4c`） |
+| 合并状态 | ✅ Phase 12 已合并 `main`（PR #10）；Phase 13.0 已合并 `main`（PR #11 / merge `3e51d4c`） |
 | CI | ⬜ 仓库尚无 CI |
 
 ## Custom Rules
@@ -1948,9 +1948,9 @@ Phase 5 及更早的遗留技术债见 §8「已知问题 / 技术债」。
 
 ## 开发记录
 
-### 2026-12-18（Phase 13.0-F–J 最终复核、全量复跑与 PR #11）
+### 2026-12-18（Phase 13.0-F–J 最终复核、全量复跑与 PR #11 合并）
 
-本轮完成 PR #11 的最终独立复核与最小硬化修复，并准备提交 / 推送；合并事实待合并后回填。
+本轮完成 PR #11 的最终独立复核与最小硬化修复，已提交、推送并通过 PR #11 合并 `main`（merge commit `3e51d4c`，2026-12-18）。
 
 已完成：
 
@@ -1960,6 +1960,8 @@ Phase 5 及更早的遗留技术债见 §8「已知问题 / 技术债」。
 - [x] P3-1：PROMPT 规则文本拒绝 `<pattern_candidates>` / `</pattern_candidates>` 边界；Java 写入校验同步拒绝。
 - [x] 开关关闭：Python gate 增加 `compile_patterns` 开关，`ReviewService` 在 `RULES_PATTERN_ENABLED=false` 时只做结构校验、不调用 `regex.compile`；扫描器不运行，历史 PATTERN 快照记录 `SKIPPED/DISABLED`，并补充回归测试。
 - [x] 更新 `docs/CUSTOM_RULES.md`、`docs/reports/Phase13_INDEX.md` 与本文档的最终状态；未新增额外 Phase 13 报告文件。
+- [x] Git 发布与合并：最终提交 `73ce48a` 推送至 `feature/phase13-0-pattern-rules`；PR #11（base `main`）在无分支保护、无 CI 检查/评审阻塞下以 merge commit 合并，merge commit `3e51d4c0058369961c179e7380ae01935cee83b9`；本地 `main` 以 `--ff-only` 同步并确认包含 `73ce48a`。
+- [x] 合并后核验：`main` HEAD `3e51d4c`；PR #11 `MERGED`；4 个 Phase 10 报告 SHA-256 未变；双端 pattern 开关保持 `false`；无数据库/SQL 变更。
 
 验证（2026-12-18 全新复跑）：
 
@@ -4117,18 +4119,19 @@ Python 单元测试：2715 passed / 8 skipped / 1 warning
 Phase 12.1–12.7 已完成并合并 `main`（PR #10）；REV 3.2 于 2026-12-09 ACCEPTED，D1–D8 全部 IMPLEMENTED；D4 迁移已执行且 30 VERIFY = PASS。当前阶段：
 
 ```text
-Phase 13.0-A–J：PATTERN / Regex 已实现（默认关闭；PR #11 待合并）
-分支：feature/phase13-0-pattern-rules
-PR：https://github.com/zhangyu1108l/CodeSentinel/pull/11
+Phase 13.0-A–J：PATTERN / Regex 已实现并合并 main（默认关闭）
+分支：feature/phase13-0-pattern-rules（PR 已合并）
+PR：https://github.com/zhangyu1108l/CodeSentinel/pull/11（MERGED）
+合并提交：3e51d4c0058369961c179e7380ae01935cee83b9
 基线：origin/main @ beb12595bdfbd82208ff6af0f632d6be24a9f16e
 ```
 
 下一步：
 
 ```text
-1. 合并 PR #11（feature/phase13-0-pattern-rules → main）
-2. 合并后同步 main 与阶段状态文档
-3. 生产放量前单独评估真实 DeepSeek 质量与受控 PR canary
+1. 合并后 main 工作区与阶段状态文档已同步
+2. 生产放量前单独评估真实 DeepSeek 质量与受控 PR canary
+3. 后续阶段按需推进，当前不默认打开 PATTERN
 ```
 
 仍需保留的后续项：

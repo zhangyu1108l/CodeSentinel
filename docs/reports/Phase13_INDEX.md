@@ -4,7 +4,7 @@
 > 阶段：Phase 13.0 — PATTERN / Regex
 > 文档性质：阶段索引 / 证据入口，不是新的验收报告
 > 整理日期：2026-12-18
-> 当前状态：13.0-A–J 已完成；生产默认关闭；PR #11 待合并
+> 当前状态：13.0-A–J 已完成并合并 `main`（PR #11 / merge `3e51d4c`）；生产默认关闭
 > 设计权威：`docs/reports/Phase13_0_A_Design.md`（D1–D14 FROZEN）
 
 ---
@@ -190,4 +190,4 @@ RULES_PATTERN_ENABLED=false
 - P3-1：PROMPT 规则文本拒绝 `<pattern_candidates>` / `</pattern_candidates>` 边界，避免跨数据块注入。
 - 开关关闭：Python gate 只做结构校验，不调用 `regex.compile`；扫描器跳过，PATTERN 记录 `SKIPPED/DISABLED`。
 - 证据：`agent/tests/test_review_service_pattern.py`、`agent/tests/test_rules_pattern_feature_flag.py`、`agent/tests/test_repo_path_vectors.py`、Java `RulePathValidatorTest`。
-- 阶段状态：PR #11 待合并；生产双端开关保持 `false`。
+- 阶段状态：已通过 PR #11 合并 `main`（merge commit `3e51d4c`，2026-12-18）；生产双端开关保持 `false`。

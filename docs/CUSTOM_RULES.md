@@ -1,6 +1,6 @@
 # CodeSentinel Custom Rules
 
-> 适用版本：Phase 12（已合并 `main`）+ Phase 13.0（PATTERN / Regex 已实现，默认关闭；PR #11 待合并）
+> 适用版本：Phase 12（已合并 `main`）+ Phase 13.0（PATTERN / Regex 已实现并合并 `main`，默认关闭；PR #11 / merge `3e51d4c`）
 > 当前契约：`docs/reports/Phase12_1_B_Custom_Rules_Architecture_Design.md`（ACCEPTED REV 3.2，2026-12-09）+ `docs/reports/Phase13_0_A_Design.md`（D1–D14，FROZEN）
 > 当前状态：`PROMPT` 与 `PATTERN` 均已实现并经过测试；`PATTERN` 生产默认关闭，只有显式打开双端开关后才扫描
 > 本文描述已经实现的行为；未实测的模型质量、真实 GitHub / DeepSeek 联调等限制在 §16 / §17 明确标注，不得按“已实测”理解
@@ -1027,7 +1027,7 @@ Content-Type: application/json
 
 验证入口：`test-vectors/pattern-dialect-vectors.json`（88 例）、`test-vectors/repo-path-vectors.json`（59 例）、`test-vectors/rule-execution-vectors.json`（48 例，含 13 个 PATTERN 案例）、`test-vectors/pattern-cross-end-vectors.json`、`test-cases/custom-rules-pattern/`（10 例）、`agent/tests/test_pattern_*.py`、Java `RulePatternValidatorTest` / `RulePathValidatorTest` / `PatternCrossEndContractTest`。
 
-阶段状态：已提交 PR #11（`feature/phase13-0-pattern-rules` → `main`），待合并；生产双端开关保持 `false`。
+阶段状态：已通过 PR #11 合并 `main`（merge commit `3e51d4c`，2026-12-18）；生产双端开关保持 `false`。
 
 ### 17.7 安全边界
 
@@ -1055,4 +1055,4 @@ Content-Type: application/json
 | 仓库路径 Unicode 规则 | 使用显式 Unicode general category；与 Java `RulePathValidator` 共享 59 例向量 |
 | 真实 DeepSeek 的 PATTERN 效果 | **未测量**；现有评测全部使用确定性 Fake LLM，不能据此声称线上模型精度 |
 | 真实 GitHub PR canary | **未执行**；13.0-E 只做受控本地 canary，未连接真实 GitHub / MySQL / Redis |
-| PR / 合并状态 | PR #11 待合并；合并事实待合并后回填 |
+| PR / 合并状态 | ✅ 已合并 `main`（PR #11 / merge `3e51d4c`，2026-12-18） |
