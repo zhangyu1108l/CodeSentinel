@@ -176,7 +176,9 @@ def _validate_excluded(payload: RulePayload) -> bool:
     return True
 
 
-def _validate_items(payload: RulePayload) -> bool | str:
+def _validate_items(
+    payload: RulePayload, *, compile_patterns: bool = True
+) -> bool | str:
     """Return ``True``, or a reason string when the snapshot is unusable."""
 
     seen_keys: set[str] = set()
@@ -214,7 +216,9 @@ def _validate_items(payload: RulePayload) -> bool | str:
             # the scanner instead.
             from app.rules.pattern import validate_pattern
 
-            if not validate_pattern(item.pattern).valid:
+            if not validate_pattern(
+                item.pattern, compile_syntax=compile_patterns
+            ).valid:
                 return RuleUnavailableReason.INVALID_SNAPSHOT.value
         else:
             return RuleUnavailableReason.RULE_TYPE_UNSUPPORTED.value
@@ -231,6 +235,7 @@ def evaluate_rules_gate(
     *,
     task_id: int | None = None,
     repository: str | None = None,
+    compile_patterns: bool = True,
 ) -> RuleGateResult:
     """REV 3.2 hardened, fail-closed snapshot gate.
 
@@ -242,6 +247,11 @@ def evaluate_rules_gate(
     * ``READY`` / ``DEGRADED`` require a valid schema, binding, content and
       canonical hash; every other outcome is ``UNAVAILABLE`` with empty
       ``items`` / ``excluded`` and a finite lower-case reason.
+
+    ``compile_patterns=False`` (used by ``ReviewService`` while the Python
+    PATTERN switch is off) keeps all structural PATTERN validation but never
+    calls ``regex.compile``; with the switch off no PATTERN execution or
+    candidate scanning happens anyway.
     """
 
     payload: RulePayload | None
@@ -289,7 +299,9 @@ def evaluate_rules_gate(
     ):
         return _unavailable(RuleUnavailableReason.INVALID_SNAPSHOT)
 
-    item_result = _validate_items(payload)
+    item_result = _validate_items(
+        payload, compile_patterns=compile_patterns
+    )
     if item_result is not True:
         return _unavailable(str(item_result))
     if not _validate_excluded(payload):

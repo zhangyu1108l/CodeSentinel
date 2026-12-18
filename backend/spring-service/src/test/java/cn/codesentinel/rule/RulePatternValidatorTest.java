@@ -33,7 +33,7 @@ class RulePatternValidatorTest {
                 StandardCharsets.UTF_8));
         JsonNode cases = root.get("cases");
         assertNotNull(cases);
-        assertTrue(cases.size() >= 50,
+        assertEquals(88, cases.size(),
                 "dialect vectors must cover the required categories");
 
         for (JsonNode vector : cases) {

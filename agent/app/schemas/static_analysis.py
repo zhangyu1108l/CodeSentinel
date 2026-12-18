@@ -27,7 +27,10 @@ Contract notes:
   successful result.
 """
 
+from __future__ import annotations
+
 import re
+import unicodedata
 from enum import Enum
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -79,23 +82,42 @@ class StaticAnalysisErrorCode(str, Enum):
 
 
 _DRIVE_PREFIX = re.compile(r"^[A-Za-z]:")
+_UNSAFE_PATH_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
+_INVALID_SEGMENTS = frozenset({"", ".", ".."})
 
 
 def is_repo_relative_path(path: str) -> bool:
-    """Whether path is a non-empty repository relative file path.
+    """Whether path is a safe POSIX repository-relative path.
 
-    Rejects surrounding whitespace, absolute POSIX and UNC paths, Windows
-    drive paths (C:...) and any '..' traversal segment on either
-    separator. Public since Phase 8.7: shared by the static analysis
-    contract and the unified analysis report contract.
+    Rejects non-strings, empty input, backslashes, absolute POSIX paths,
+    Windows drive paths (C:...), UNC/backslash forms, leading or trailing
+    whitespace-separator characters, empty segments, '.' and '..' segments
+    (including a trailing slash), and characters in the explicit Unicode
+    categories Cc (controls), Cf (formatting/bidi/zero-width/BOM), Cs
+    (unpaired surrogates), Zl (line separator) and Zp (paragraph separator).
+    Ordinary Unicode letters, emoji, interior spaces and glob characters
+    (the same predicate also guards path_globs) remain accepted.
+    Public since Phase 8.7: shared by the static analysis contract, the
+    unified analysis report contract, attribution and PATTERN candidate
+    rendering; Phase 13.0-J tightened it to the same rules as the Java
+    write-path validator.
     """
-    if not path or not path.strip() or path != path.strip():
+    if not isinstance(path, str) or not path:
         return False
-    if path.startswith("/") or path.startswith("\\"):
+    if "\\" in path:
         return False
-    if _DRIVE_PREFIX.match(path):
+    if path.startswith("/") or _DRIVE_PREFIX.match(path):
         return False
-    return ".." not in path.replace("\\", "/").split("/")
+    if unicodedata.category(path[0]) == "Zs":
+        return False
+    if unicodedata.category(path[-1]) == "Zs":
+        return False
+    for char in path:
+        if unicodedata.category(char) in _UNSAFE_PATH_CATEGORIES:
+            return False
+    return all(
+        segment not in _INVALID_SEGMENTS for segment in path.split("/")
+    )
 
 
 class StaticAnalysisFinding(BaseModel):

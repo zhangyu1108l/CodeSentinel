@@ -82,13 +82,6 @@ _ALLOWED_ESCAPES = frozenset(
 _JAVA_WHITESPACE_EXTRAS = frozenset("\t\n\v\f\r\x1c\x1d\x1e\x1f")
 _JAVA_NON_STRIPPED_SPACES = frozenset("\u00a0\u2007\u202f")
 
-_ZERO_WIDTH_RANGES = (
-    (0x202A, 0x202E),
-    (0x2066, 0x2069),
-    (0x200B, 0x200D),
-)
-_ZERO_WIDTH_CHAR = 0xFEFF
-
 
 def _is_java_whitespace(char: str) -> bool:
     """Mirror ``Character.isWhitespace`` for the strip step."""
@@ -109,16 +102,16 @@ def _java_strip(value: str) -> str:
     return value[start:end]
 
 
-def _is_iso_control(char: str) -> bool:
-    value = ord(char)
-    return value <= 0x1F or 0x7F <= value <= 0x9F
-
-
-def _is_forbidden_formatting(char: str) -> bool:
-    value = ord(char)
-    if value == _ZERO_WIDTH_CHAR:
-        return True
-    return any(start <= value <= end for start, end in _ZERO_WIDTH_RANGES)
+def _unsafe_pattern_character(char: str) -> str | None:
+    """Classify a pattern code point using explicit Unicode categories."""
+    if char in ("\n", "\r"):
+        return REASON_NEWLINE
+    category = unicodedata.category(char)
+    if category == "Cc":
+        return REASON_CONTROL_CHARACTER
+    if category in ("Cf", "Cs", "Zl", "Zp"):
+        return REASON_FORBIDDEN_CHARACTER
+    return None
 
 
 def _is_ascii_digit(char: str) -> bool:
@@ -149,8 +142,16 @@ class _GroupFrame:
     contains_alternation: bool = False
 
 
-def validate_pattern(raw_pattern: str | None) -> PatternValidation:
-    """Validate one snapshot pattern against the Java/Python dialect."""
+def validate_pattern(
+    raw_pattern: str | None, *, compile_syntax: bool = True
+) -> PatternValidation:
+    """Validate one snapshot pattern against the Java/Python dialect.
+
+    ``compile_syntax=False`` is used by the Python gate when the PATTERN
+    switch is off: it still performs every structural dialect check but must
+    not call ``regex.compile``.  The scanner owns compilation once the switch
+    is on.
+    """
     if raw_pattern is None:
         return PatternValidation(False, None, REASON_EMPTY)
     pattern = unicodedata.normalize("NFC", _java_strip(raw_pattern))
@@ -164,15 +165,14 @@ def validate_pattern(raw_pattern: str | None) -> PatternValidation:
     if "<pattern_candidates>" in lower or "</pattern_candidates>" in lower:
         return PatternValidation(False, None, REASON_PROMPT_BOUNDARY)
     for char in pattern:
-        if char in ("\n", "\r"):
-            return PatternValidation(False, None, REASON_NEWLINE)
-        if _is_iso_control(char):
-            return PatternValidation(False, None, REASON_CONTROL_CHARACTER)
-        if _is_forbidden_formatting(char):
-            return PatternValidation(False, None, REASON_FORBIDDEN_CHARACTER)
+        unsafe_reason = _unsafe_pattern_character(char)
+        if unsafe_reason is not None:
+            return PatternValidation(False, None, unsafe_reason)
     structural_reason = _scan(pattern)
     if structural_reason is not None:
         return PatternValidation(False, None, structural_reason)
+    if not compile_syntax:
+        return PatternValidation(True, pattern, None)
     try:
         compiled = regex.compile(pattern)
     except regex.error:
@@ -611,10 +611,13 @@ class _FileScanData:
 
 
 def _content_usable(file_context: FileContext) -> bool:
-    # A future truncated payload is fail-closed: never scan half a file.
-    if getattr(file_context, "content_truncated", False):
+    # A truncated payload is fail-closed: never scan half a file.  Both the
+    # context and its attached content model carry the explicit flag.
+    if file_context.content_truncated:
         return False
     if not file_context.content_available or file_context.content is None:
+        return False
+    if file_context.content.content_truncated:
         return False
     return file_context.content.content is not None
 

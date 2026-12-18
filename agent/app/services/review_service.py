@@ -181,6 +181,7 @@ class ReviewService:
             pr_context.rules if pr_context is not None else None,
             task_id=request.task_id,
             repository=request.repository,
+            compile_patterns=self.pattern_enabled,
         )
         # Phase 13.0-D: scan only after the gate accepted the frozen
         # snapshot. The switch is checked first, so disabled production

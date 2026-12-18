@@ -166,6 +166,26 @@ class TestSwitchOff:
         assert record.status is RuleExecutionStatus.SKIPPED
         assert record.reason.value == "DISABLED"
 
+    def test_switch_off_never_compiles_a_regex(self, monkeypatch):
+        from app.rules import pattern as pattern_module
+
+        def fail(_pattern):
+            raise AssertionError(
+                "regex.compile must not run when the switch is off"
+            )
+
+        monkeypatch.setattr(pattern_module.regex, "compile", fail)
+        rule = pattern_rule()
+        service, _ = make_service(
+            rules=make_payload([rule]), pattern_enabled=False
+        )
+        result = asyncio.run(service.review(make_request()))
+
+        assert result.status == "COMPLETED"
+        record = result.rule_execution.records[0]
+        assert record.status is RuleExecutionStatus.SKIPPED
+        assert record.reason.value == "DISABLED"
+
     def test_prompt_only_task_never_calls_the_scanner(self, monkeypatch):
         called = AsyncMock(side_effect=AssertionError("no pattern rules"))
         monkeypatch.setattr(

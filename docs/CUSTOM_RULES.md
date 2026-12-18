@@ -1,6 +1,6 @@
 # CodeSentinel Custom Rules
 
-> 适用版本：Phase 12（已合并 `main`）+ Phase 13.0（PATTERN / Regex 已实现）
+> 适用版本：Phase 12（已合并 `main`）+ Phase 13.0（PATTERN / Regex 已实现，默认关闭；PR #11 待合并）
 > 当前契约：`docs/reports/Phase12_1_B_Custom_Rules_Architecture_Design.md`（ACCEPTED REV 3.2，2026-12-09）+ `docs/reports/Phase13_0_A_Design.md`（D1–D14，FROZEN）
 > 当前状态：`PROMPT` 与 `PATTERN` 均已实现并经过测试；`PATTERN` 生产默认关闭，只有显式打开双端开关后才扫描
 > 本文描述已经实现的行为；未实测的模型质量、真实 GitHub / DeepSeek 联调等限制在 §16 / §17 明确标注，不得按“已实测”理解
@@ -140,7 +140,7 @@ Java 在写入时拒绝：
 - 超长文本；
 - 连续 3 个及以上换行会被折叠为 2 个换行（即最多保留一个空行）。
 
-`PATTERN` 额外拒绝：换行 / 回车、ISO 控制字符、格式化字符、代码围栏、`<pattern_candidates>` 边界文本、零宽匹配，以及方言不允许的语法。写入与 Python gate 使用同一份方言契约（`test-vectors/pattern-dialect-vectors.json`，76 例），两端判定必须一致。
+`PATTERN` 额外拒绝：换行 / 回车、ISO 控制字符、格式化字符、代码围栏、`<pattern_candidates>` 边界文本、零宽匹配，以及方言不允许的语法。写入与 Python gate 使用同一份方言契约（`test-vectors/pattern-dialect-vectors.json`，88 例），两端判定必须一致。
 
 Python 在渲染前会再次校验，防止绕过写入路径的恶意快照。规则文本不合法时只影响该条规则（`PROMPT` 标记 `FAILED` / `PROMPT_RENDER_ERROR`，`PATTERN` 标记 `FAILED` / `PATTERN_COMPILE_ERROR` 或 gate `UNAVAILABLE`），不会执行。
 
@@ -758,12 +758,13 @@ JAVA_SERVICE_INTERNAL_TOKEN     Python 调用 Java 时使用；不能为空
 | Java B/C 契约 | 96 tests | 33 + 13 + 6 + 34 + 10 |
 | Java D4 冻结/迁移 | 37 tests | 18 + 19 |
 | 共享向量 | 48 类 | `test-vectors/rule-execution-vectors.json`，双端同源（含 13 个 PATTERN 状态/原因案例） |
-| PATTERN 方言向量 | 76 类 | `test-vectors/pattern-dialect-vectors.json`，Java/Python 同一契约 |
+| PATTERN 方言向量 | 88 类 | `test-vectors/pattern-dialect-vectors.json`，Java/Python 同一契约 |
+| 仓库路径向量 | 59 类 | `test-vectors/repo-path-vectors.json`，Java/Python 同一契约 |
 | PATTERN 跨端 fixture | 1 组 | `test-vectors/pattern-cross-end-vectors.json`，真实 Python 链生成、Java 真实链路消费 |
-| Phase 13.0-E Python 全量 | 3387 passed / 8 skipped | 2026-12-16 全新复跑 |
-| Phase 13.0-E Java 全量 | 816 tests / 0 failures / 0 errors / 0 skipped | 2026-12-16 全新复跑 |
-| Phase 13.0-E PATTERN 定向（Python） | 484 passed | PATTERN + 执行/ReviewService/跨端/评测/安全套件 |
-| Phase 13.0-E PATTERN 定向（Java） | 129 tests / 0 failures / 0 errors / 0 skipped | 9 个测试类 |
+| Phase 13.0-J Python 全量 | 3636 passed / 8 skipped | 2026-12-18 全新复跑 |
+| Phase 13.0-J Java 全量 | 804 tests / 0 failures / 0 errors / 0 skipped | 2026-12-18 全新复跑 |
+| Phase 13.0-J PATTERN 定向（Python） | 506 passed | PATTERN + 执行/ReviewService/跨端/评测/安全/共享向量套件 |
+| Phase 13.0-J PATTERN 定向（Java） | 142 tests / 0 failures / 0 errors / 0 skipped | 9 个测试类 |
 | PATTERN 安全测试 | 2 passed | `test_pattern_security.py`：ReDoS 超时、日志不含 pattern/源码/匹配文本 |
 
 ### 15.2 E2E（Phase 12.6-C）
@@ -852,8 +853,10 @@ candidate confirmation=0.6667
 
 | 限制 | 状态 | 后续 |
 |---|---|---|
-| PATTERN 生产默认关闭 | ✅ 已实现，默认 false | 打开双端开关前不扫描、不编译 Regex；开关状态见 §17.4 |
+| PATTERN 生产默认关闭 | ✅ 已实现，默认 false | Python 执行层关闭时不扫描、不编译 Regex；Java 新任务解析关闭时排除 PATTERN，历史快照仍按快照校验读取；开关状态见 §17.4 |
 | PATTERN 真实模型质量未实测 | 未测量 | 评测使用确定性 Fake LLM；Precision/Recall/F1 仅代表链路与期望匹配，不代表 DeepSeek 在线效果 |
+| Python `regex` 与 Java Unicode 字符类语义差异 | 已知限制（P3-2） | `\d`/`\w`/`\s` 在 Python 默认 Unicode、Java 默认 ASCII；共享向量覆盖常见场景，逐字符全量一致性仍需后续验证 |
+| PATTERN 进程许可等待不计入 2s 任务预算 | 已知限制（P3-3） | 许可等待发生在扫描计时之前；极端并发下实际等待可能超过任务预算，当前只限制扫描阶段 |
 | 可移植 Regex 子集较保守 | 已确认 | 拒绝环视/回溯引用/命名组/内联标志/原子组/占有量词/条件/递归/Unicode 属性/嵌套量词 |
 | 规则管理 / 查看页面 | OUT_OF_SCOPE | 后续按实际需求设计 |
 | 无用户级 RBAC | 已确认 | 服务级内部令牌；Dashboard 阶段再评估 |
@@ -1001,7 +1004,7 @@ Content-Type: application/json
 - 分支 `|`；
 - 双方含义一致的转义：`\d \D \w \W \s \S \b \B \n \r \t` 以及转义标点。
 
-拒绝（两端同一判定，见 76 例方言向量）：
+拒绝（两端同一判定，见 88 例方言向量）：
 
 - 环视 `(?=)` / `(?!)` / `(?<=)` / `(?<!)`；
 - 回溯引用、命名组、命名引用；
@@ -1020,12 +1023,19 @@ Content-Type: application/json
 | 13.0-C | Python gate、扫描器、原因码、`regex` 依赖 | ✅ 已完成 |
 | 13.0-D | 生产接入、候选块、归属、Java category 复核 | ✅ 已完成 |
 | 13.0-E | 共享向量、评测、安全、文档、受控 canary | ✅ 已完成 |
+| 13.0-F–J | 最终独立复核与硬化（P2-1/P2-2/P3-1；关闭不编译） | ✅ 已完成 |
 
-验证入口：`test-vectors/pattern-dialect-vectors.json`（76 例）、`test-vectors/rule-execution-vectors.json`（48 例，含 13 个 PATTERN 案例）、`test-vectors/pattern-cross-end-vectors.json`、`test-cases/custom-rules-pattern/`（10 例）、`agent/tests/test_pattern_*.py`、Java `RulePatternValidatorTest` / `PatternCrossEndContractTest`。
+验证入口：`test-vectors/pattern-dialect-vectors.json`（88 例）、`test-vectors/repo-path-vectors.json`（59 例）、`test-vectors/rule-execution-vectors.json`（48 例，含 13 个 PATTERN 案例）、`test-vectors/pattern-cross-end-vectors.json`、`test-cases/custom-rules-pattern/`（10 例）、`agent/tests/test_pattern_*.py`、Java `RulePatternValidatorTest` / `RulePathValidatorTest` / `PatternCrossEndContractTest`。
+
+阶段状态：已提交 PR #11（`feature/phase13-0-pattern-rules` → `main`），待合并；生产双端开关保持 `false`。
 
 ### 17.7 安全边界
 
 - 不执行 PR 代码；只读取已构建的 `CodeContext` 的 changed head-side 行。
+- 仓库路径与 `path_globs` 使用 Java/Python 共享的 POSIX 相对路径规则；反斜杠、绝对路径、盘符、空/`.`/`..` 段、首尾 Unicode 空格与 Cc/Cf/Cs/Zl/Zp 字符均拒绝。
+- 内容截断 fail-closed：`FileContent.content_truncated` / `FileContext.content_truncated` 任一为真时，该文件不进入 PATTERN 扫描。
+- PROMPT 规则文本拒绝 `<pattern_candidates>` / `</pattern_candidates>` 边界，避免跨数据块注入。
+- Python 开关关闭时 gate 只做结构校验、不调用 `regex.compile`；扫描器完全跳过，历史 PATTERN 记录为 `SKIPPED/DISABLED`。
 - 不把 Regex 原文、文件源码、匹配片段放进 Prompt 或日志；候选块只含批准规则元数据（category/severity/title/instruction）与路径/行号，不含 description、pattern 或源码。
 - 只允许可移植 Regex 子集；拒绝环视、回溯引用、命名组、内联标志、原子组、占有量词、条件、递归、Unicode 属性、嵌套量词等。
 - 候选块使用 JSON 转义 + 路径校验，防止 `</pattern_candidates>` 注入。
@@ -1041,5 +1051,8 @@ Content-Type: application/json
 | `CONTENT_UNAVAILABLE` 是否 PARTIAL | 否，保持 `SKIPPED` |
 | 候选软截断是否失败 | 仅“所有候选都被丢弃”时失败；普通截断披露但不单独导致 PARTIAL |
 | 是否使用专用线程池 | 使用 `asyncio.to_thread` + 进程级并发 2；未引入专用线程池 |
+| 开关关闭时 gate 是否编译 Regex | **不编译**；只做结构/边界校验，编译留给开关打开后的扫描器 |
+| 仓库路径 Unicode 规则 | 使用显式 Unicode general category；与 Java `RulePathValidator` 共享 59 例向量 |
 | 真实 DeepSeek 的 PATTERN 效果 | **未测量**；现有评测全部使用确定性 Fake LLM，不能据此声称线上模型精度 |
 | 真实 GitHub PR canary | **未执行**；13.0-E 只做受控本地 canary，未连接真实 GitHub / MySQL / Redis |
+| PR / 合并状态 | PR #11 待合并；合并事实待合并后回填 |

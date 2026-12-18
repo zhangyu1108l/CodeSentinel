@@ -94,15 +94,20 @@ public final class RulePatternValidator {
                 || lower.contains("</pattern_candidates>")) {
             return invalid(REASON_PROMPT_BOUNDARY);
         }
-        for (int index = 0; index < pattern.length(); index++) {
-            char current = pattern.charAt(index);
-            if (current == '\n' || current == '\r') {
+        for (int index = 0; index < pattern.length(); ) {
+            int codePoint = pattern.codePointAt(index);
+            index += Character.charCount(codePoint);
+            if (codePoint == '\n' || codePoint == '\r') {
                 return invalid(REASON_NEWLINE);
             }
-            if (Character.isISOControl(current)) {
+            int type = Character.getType(codePoint);
+            if (type == Character.CONTROL) {
                 return invalid(REASON_CONTROL_CHARACTER);
             }
-            if (isForbiddenFormatting(current)) {
+            if (type == Character.FORMAT
+                    || type == Character.SURROGATE
+                    || type == Character.LINE_SEPARATOR
+                    || type == Character.PARAGRAPH_SEPARATOR) {
                 return invalid(REASON_FORBIDDEN_CHARACTER);
             }
         }
@@ -440,13 +445,6 @@ public final class RulePatternValidator {
 
     private static boolean isAsciiDigit(char value) {
         return value >= '0' && value <= '9';
-    }
-
-    private static boolean isForbiddenFormatting(char value) {
-        return (value >= '\u202A' && value <= '\u202E')
-                || (value >= '\u2066' && value <= '\u2069')
-                || (value >= '\u200B' && value <= '\u200D')
-                || value == '\uFEFF';
     }
 
     private static Validation invalid(String reason) {

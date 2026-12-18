@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "basic_file",
+      "path": "Main.java",
+      "valid": true
+    },
+    {
+      "name": "nested_posix_path",
+      "path": "src/main/java/demo/App.java",
+      "valid": true
+    },
+    {
+      "name": "python_path",
+      "path": "agent/app/demo.py",
+      "valid": true
+    },
+    {
+      "name": "interior_spaces",
+      "path": "dir with space/File One.java",
+      "valid": true
+    },
+    {
+      "name": "chinese_unicode",
+      "path": "src/用户/名称.py",
+      "valid": true
+    },
+    {
+      "name": "emoji_unicode",
+      "path": "src/🚀/App.java",
+      "valid": true
+    },
+    {
+      "name": "double_dot_in_filename",
+      "path": "src/foo..bar.java",
+      "valid": true
+    },
+    {
+      "name": "leading_dot_directory",
+      "path": ".github/CODEOWNERS",
+      "valid": true
+    },
+    {
+      "name": "safe_glob_double_star",
+      "path": "**/*.java",
+      "valid": true
+    },
+    {
+      "name": "safe_glob_nested",
+      "path": "src/main/**/*.java",
+      "valid": true
+    },
+    {
+      "name": "safe_glob_star",
+      "path": "src/*.java",
+      "valid": true
+    },
+    {
+      "name": "empty",
+      "path": "",
+      "valid": false
+    },
+    {
+      "name": "whitespace_only",
+      "path": "   ",
+      "valid": false
+    },
+    {
+      "name": "leading_space",
+      "path": " src/Main.java",
+      "valid": false
+    },
+    {
+      "name": "trailing_space",
+      "path": "src/Main.java ",
+      "valid": false
+    },
+    {
+      "name": "leading_nbsp",
+      "path": " src/Main.java",
+      "valid": false
+    },
+    {
+      "name": "trailing_nbsp",
+      "path": "src/Main.java ",
+      "valid": false
+    },
+    {
+      "name": "absolute_posix",
+      "path": "/etc/passwd",
+      "valid": false
+    },
+    {
+      "name": "absolute_double_slash",
+      "path": "//server/share/x.py",
+      "valid": false
+    },
+    {
+      "name": "backslash_windows_path",
+      "path": "src\\Main.java",
+      "valid": false
+    },
+    {
+      "name": "leading_backslash",
+      "path": "\\src\\Main.java",
+      "valid": false
+    },
+    {
+      "name": "unc_backslash",
+      "path": "\\\\server\\share\\x.py",
+      "valid": false
+    },
+    {
+      "name": "drive_backslash",
+      "path": "C:\\repo\\Main.java",
+      "valid": false
+    },
+    {
+      "name": "drive_forward_slash",
+      "path": "C:/repo/Main.java",
+      "valid": false
+    },
+    {
+      "name": "drive_relative",
+      "path": "C:Main.java",
+      "valid": false
+    },
+    {
+      "name": "parent_traversal",
+      "path": "../secret.py",
+      "valid": false
+    },
+    {
+      "name": "backslash_traversal",
+      "path": "..\\secret.py",
+      "valid": false
+    },
+    {
+      "name": "embedded_parent",
+      "path": "a/../b.py",
+      "valid": false
+    },
+    {
+      "name": "parent_only",
+      "path": "..",
+      "valid": false
+    },
+    {
+      "name": "current_only",
+      "path": ".",
+      "valid": false
+    },
+    {
+      "name": "embedded_current",
+      "path": "src/./Main.java",
+      "valid": false
+    },
+    {
+      "name": "trailing_slash_file",
+      "path": "src/Main.java/",
+      "valid": false
+    },
+    {
+      "name": "trailing_slash_dir",
+      "path": "src/",
+      "valid": false
+    },
+    {
+      "name": "empty_segment",
+      "path": "src//Main.java",
+      "valid": false
+    },
+    {
+      "name": "repeated_empty_segment",
+      "path": "a///b.py",
+      "valid": false
+    },
+    {
+      "name": "nul_control",
+      "path": "src/A\u0000.java",
+      "valid": false
+    },
+    {
+      "name": "c0_newline",
+      "path": "src/A\n.java",
+      "valid": false
+    },
+    {
+      "name": "c0_tab",
+      "path": "src/\tA.java",
+      "valid": false
+    },
+    {
+      "name": "c0_del",
+      "path": "src/A.java",
+      "valid": false
+    },
+    {
+      "name": "c1_nel",
+      "path": "src/A.java",
+      "valid": false
+    },
+    {
+      "name": "c1_apc",
+      "path": "src/A.java",
+      "valid": false
+    },
+    {
+      "name": "bidi_override",
+      "path": "src/‮A.java",
+      "valid": false
+    },
+    {
+      "name": "bidi_isolate",
+      "path": "src/⁦A.java",
+      "valid": false
+    },
+    {
+      "name": "bidi_mark_ltr",
+      "path": "src/‎A.java",
+      "valid": false
+    },
+    {
+      "name": "bidi_mark_rtl",
+      "path": "src/‏A.java",
+      "valid": false
+    },
+    {
+      "name": "arabic_letter_mark",
+      "path": "src/؜A.java",
+      "valid": false
+    },
+    {
+      "name": "zero_width_space",
+      "path": "src/​A.java",
+      "valid": false
+    },
+    {
+      "name": "word_joiner",
+      "path": "src/⁠A.java",
+      "valid": false
+    },
+    {
+      "name": "soft_hyphen",
+      "path": "src/­A.java",
+      "valid": false
+    },
+    {
+      "name": "bom",
+      "path": "src/﻿A.java",
+      "valid": false
+    },
+    {
+      "name": "line_separator",
+      "path": "src/ A.java",
+      "valid": false
+    },
+    {
+      "name": "paragraph_separator",
+      "path": "src/ A.java",
+      "valid": false
+    },
+    {
+      "name": "supplementary_format",
+      "path": "src/󠀁A.java",
+      "valid": false
+    },
+    {
+      "name": "unicode_combining",
+      "path": "src/café/App.py",
+      "valid": true
+    },
+    {
+      "name": "c0_soh",
+      "path": "src/A\u0001.java",
+      "valid": false
+    },
+    {
+      "name": "c0_vertical_tab",
+      "path": "src/A\u000b.java",
+      "valid": false
+    },
+    {
+      "name": "c1_pad_start",
+      "path": "src/A.java",
+      "valid": false
+    },
+    {
+      "name": "zero_width_non_joiner",
+      "path": "src/A‌.java",
+      "valid": false
+    },
+    {
+      "name": "zero_width_joiner",
+      "path": "src/A‍.java",
+      "valid": false
+    }
+  ]
+}

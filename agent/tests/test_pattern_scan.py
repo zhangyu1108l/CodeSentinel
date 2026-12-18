@@ -20,7 +20,9 @@ from app.rules.pattern import (
     scan_pattern_candidates_async,
 )
 from app.rules.result_models import RuleExecutionReason
+from app.context.code_context_builder import CodeContextBuilder
 from app.schemas.code_context import CodeContext, FileStatus
+from app.schemas.pr_context import PrContext
 from tests.rule_execution_helpers import (
     make_file_context,
     make_payload,
@@ -167,25 +169,77 @@ def test_zero_line_content_is_content_unavailable():
     assert scan.outcome is PatternScanOutcome.CONTENT_UNAVAILABLE
 
 
-def test_future_truncated_content_is_fail_closed():
-    class TruncatedFileContext(type(make_file_context())):
-        content_truncated: bool = True
+def build_real_context(*, content_truncated):
+    return CodeContextBuilder().build(
+        PrContext.model_validate(
+            {
+                "taskId": 1,
+                "owner": "owner",
+                "repo": "repo",
+                "prNumber": 42,
+                "commitSha": "abc123",
+                "files": [
+                    {
+                        "path": "src/A.java",
+                        "status": "modified",
+                        "additions": 1,
+                        "deletions": 1,
+                        "changes": 2,
+                        "patch": "@@ -1,1 +1,1 @@\n-old\n+TODO",
+                        "content_available": True,
+                        "content_truncated": content_truncated,
+                        "content": "TODO\n",
+                    }
+                ],
+            }
+        )
+    )
 
-    file_context = TruncatedFileContext(
-        file_diff=make_file_context().file_diff,
-        content=make_file_context(
-            content="TODO\n", changed_ranges=[(1, 1)]
-        ).content,
-        line_count=1,
-        content_available=True,
-        content_truncated=True,
-    )
-    context = CodeContext(
-        repository="owner/repo", pr_number=42, files=[file_context]
-    )
+
+def test_real_builder_truncated_true_is_fail_closed():
+    context = build_real_context(content_truncated=True)
+    file_context = context.files[0]
+    assert file_context.content is not None
+    assert file_context.content.content_truncated is True
+    assert file_context.content_truncated is True
+
     result = scan_pattern_candidates(gate_for(pattern_rule()), context)
     scan = only_scan(result)
     assert scan.outcome is PatternScanOutcome.CONTENT_UNAVAILABLE
+    assert scan.candidates == ()
+    assert scan.candidate_count == 0
+    assert scan.scanned_lines == 0
+
+
+def test_real_builder_truncated_false_scans_normally():
+    context = build_real_context(content_truncated=False)
+    file_context = context.files[0]
+    assert file_context.content is not None
+    assert file_context.content.content_truncated is False
+    assert file_context.content_truncated is False
+
+    result = scan_pattern_candidates(gate_for(pattern_rule()), context)
+    scan = only_scan(result)
+    assert scan.outcome is PatternScanOutcome.CANDIDATES
+    assert [(item.file_path, item.line) for item in scan.candidates] == [
+        ("src/A.java", 1)
+    ]
+    assert scan.scanned_lines == 1
+
+
+@pytest.mark.parametrize("flag", ["file_context", "file_content"])
+def test_either_truncation_flag_is_fail_closed(flag):
+    context = context_with("TODO\n", [(1, 1)])
+    file_context = context.files[0]
+    assert file_context.content is not None
+    if flag == "file_context":
+        file_context.content_truncated = True
+    else:
+        file_context.content.content_truncated = True
+    result = scan_pattern_candidates(gate_for(pattern_rule()), context)
+    scan = only_scan(result)
+    assert scan.outcome is PatternScanOutcome.CONTENT_UNAVAILABLE
+    assert scan.candidates == ()
 
 
 def test_partially_unavailable_files_scan_available_ones():

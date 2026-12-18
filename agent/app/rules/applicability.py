@@ -28,6 +28,7 @@ from app.context.diff_parser import detect_language
 from app.rules.models import RuleDetectionType, RuleSpec
 from app.rules.result_models import RuleExecutionReason
 from app.schemas.code_context import CodeContext, FileContext, FileStatus
+from app.schemas.static_analysis import is_repo_relative_path
 
 
 @dataclass(frozen=True)
@@ -41,15 +42,16 @@ class ApplicabilityDecision:
 
 
 def _normalize_path(path: str) -> str | None:
-    """Return a safe POSIX path, or None for unusable/untrusted paths."""
-    if not path:
+    """Return a safe POSIX path, or None for unusable/untrusted paths.
+
+    Paths are never rewritten: backslashes, absolute/drive forms, empty or
+    dot segments, surrounding whitespace and unsafe Unicode categories are
+    rejected using the shared repository path rule.  This keeps scanner
+    input aligned with the Java write-path and PATTERN candidate guards.
+    """
+    if not is_repo_relative_path(path):
         return None
-    normalized = path.replace("\\", "/")
-    if any(segment in ("", ".", "..") for segment in normalized.split("/")):
-        return None
-    if normalized.startswith("/") or ":" in normalized.split("/")[0]:
-        return None
-    return normalized
+    return path
 
 
 def _compile_glob(pattern: str) -> re.Pattern[str]:

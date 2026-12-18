@@ -130,7 +130,24 @@ class TestAvailableContent:
         assert file_context.content.content == JAVA_SOURCE
         assert file_context.content.revision == COMMIT_SHA
         assert file_context.content.error is None
+        assert file_context.content.content_truncated is False
+        assert file_context.content_truncated is False
         assert file_context.skipped_reason is None
+
+    def test_content_truncated_true_is_propagated(self):
+        file_context = build([make_file(content_truncated=True)]).files[0]
+        assert file_context.content_available is True
+        assert file_context.content is not None
+        assert file_context.content.content_truncated is True
+        assert file_context.content_truncated is True
+
+    def test_missing_content_truncated_defaults_false(self):
+        data = make_file()
+        del data["content_truncated"]
+        file_context = build([data]).files[0]
+        assert file_context.content is not None
+        assert file_context.content.content_truncated is False
+        assert file_context.content_truncated is False
 
     def test_method_and_class_context_are_attached(self):
         file_context = build([make_file()]).files[0]
@@ -269,6 +286,22 @@ class TestUnavailableContent:
         assert file_context.enclosing_class is None
         assert file_context.structure is None
         assert file_context.snippets == []
+
+    def test_truncated_unavailable_content_keeps_flag(self):
+        file_context = build(
+            [
+                unavailable_file(
+                    "src/Other.java",
+                    "too_large",
+                    content_truncated=True,
+                )
+            ]
+        ).files[0]
+        assert file_context.content_available is False
+        assert file_context.content is not None
+        assert file_context.content.content is None
+        assert file_context.content.content_truncated is True
+        assert file_context.content_truncated is True
 
     def test_unavailable_content_does_not_fail_the_build(self):
         context = build(

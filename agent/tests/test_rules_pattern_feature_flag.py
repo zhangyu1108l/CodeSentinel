@@ -118,6 +118,27 @@ def test_historical_pattern_snapshot_is_readable_even_when_switch_is_off():
     assert execution.records[0].reason is RuleExecutionReason.DISABLED
 
 
+def test_gate_does_not_compile_patterns_when_disabled(monkeypatch):
+    from app.rules import pattern as pattern_module
+
+    def fail(_pattern):
+        raise AssertionError("gate must not compile while the switch is off")
+
+    monkeypatch.setattr(pattern_module.regex, "compile", fail)
+    gate = evaluate_rules_gate(
+        True,
+        make_payload([pattern_rule()]),
+        task_id=1,
+        repository="owner/repo",
+        compile_patterns=False,
+    )
+    assert gate.status is not None
+    assert gate.status.value == "READY"
+    execution = execute_rules(gate, make_context(), pattern_enabled=False)
+    assert execution.records[0].status is RuleExecutionStatus.SKIPPED
+    assert execution.records[0].reason is RuleExecutionReason.DISABLED
+
+
 def test_switch_on_with_candidates_checks_and_submits_them():
     gate = make_gate(pattern_rule())
     context = todo_context()

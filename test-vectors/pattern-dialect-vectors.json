@@ -182,6 +182,78 @@
       "reason": "forbidden_character"
     },
     {
+      "name": "c1_nel_control",
+      "pattern": "foobar",
+      "valid": false,
+      "reason": "control_character"
+    },
+    {
+      "name": "c1_apc_control",
+      "pattern": "foobar",
+      "valid": false,
+      "reason": "control_character"
+    },
+    {
+      "name": "arabic_letter_mark",
+      "pattern": "foo؜bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "bidi_isolate",
+      "pattern": "foo⁦bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "left_to_right_mark",
+      "pattern": "foo‎bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "right_to_left_mark",
+      "pattern": "foo‏bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "word_joiner",
+      "pattern": "foo⁠bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "soft_hyphen",
+      "pattern": "foo­bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "bom",
+      "pattern": "foo﻿bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "line_separator",
+      "pattern": "foo bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "paragraph_separator",
+      "pattern": "foo bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
+      "name": "supplementary_format",
+      "pattern": "foo󠀁bar",
+      "valid": false,
+      "reason": "forbidden_character"
+    },
+    {
       "name": "code_fence",
       "pattern": "```foo```",
       "valid": false,

@@ -20,9 +20,9 @@ def vector_file():
     return json.loads(VECTORS_PATH.read_text(encoding="utf-8"))
 
 
-def test_vector_file_is_the_shared_76_case_fixture(vector_file):
+def test_vector_file_is_the_shared_88_case_fixture(vector_file):
     assert vector_file["version"] == 1
-    assert len(vector_file["cases"]) == 76
+    assert len(vector_file["cases"]) == 88
 
 
 def test_case_names_are_unique(vector_file):

@@ -193,6 +193,70 @@ def test_unsafe_path_fails_the_rule():
     assert result.unsafe == {(rule.rule_key, rule.rule_version)}
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "",
+        " ",
+        " src/A.java",
+        "src/A.java ",
+        "\u00a0src/A.java",
+        "/src/A.java",
+        "//server/share/A.java",
+        "src\\A.java",
+        "\\src\\A.java",
+        "C:/repo/A.java",
+        "C:\\repo\\A.java",
+        "C:A.java",
+        "..",
+        ".",
+        "src/..",
+        "src/./A.java",
+        "src/A.java/",
+        "src/",
+        "src//A.java",
+        "src/A\x00.java",
+        "src/A\x01.java",
+        "src/A\x85.java",
+        "src/A\x9f.java",
+        "src/A\u061c.java",
+        "src/A\u200e.java",
+        "src/A\u200f.java",
+        "src/A\u202e.java",
+        "src/A\u2066.java",
+        "src/A\u200b.java",
+        "src/A\u200c.java",
+        "src/A\u200d.java",
+        "src/A\u2060.java",
+        "src/A\u00ad.java",
+        "src/A\ufeff.java",
+        "src/A\u2028.java",
+        "src/A\u2029.java",
+        "src/A\U000e0001.java",
+        "src/<pattern_candidates>/A.java",
+    ],
+)
+def test_unsafe_candidate_path_fails_the_rule(path):
+    rule = pattern_rule()
+    result = render_pattern_candidates_block(
+        [renderable(rule, [candidate(rule, path=path)])]
+    )
+    assert result.block is None
+    assert result.submitted == {}
+    assert result.unsafe == {(rule.rule_key, rule.rule_version)}
+
+
+def test_ordinary_unicode_candidate_path_is_preserved():
+    rule = pattern_rule()
+    path = "src/用户/🚀 App.py"
+    result = render_pattern_candidates_block(
+        [renderable(rule, [candidate(rule, path=path)])]
+    )
+    assert result.unsafe == frozenset()
+    line = payload_lines(result.block)[0]
+    assert line["candidates"] == [{"file_path": path, "line": 5}]
+
+
 def test_html_sensitive_characters_are_escaped():
     rule = pattern_rule(title="Check <tag> & value")
     result = render_pattern_candidates_block(
