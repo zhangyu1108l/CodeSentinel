@@ -29,9 +29,12 @@ import java.util.Set;
 public class RuleExecutionService {
 
     private static final Set<String> SKIPPED_REASONS = Set.of(
-            "LANGUAGE_MISMATCH", "PATH_MISMATCH", "DISABLED");
+            "LANGUAGE_MISMATCH", "PATH_MISMATCH", "DISABLED",
+            "NO_MATCH", "CONTENT_UNAVAILABLE");
     private static final Set<String> FAILURE_REASONS = Set.of(
-            "PROMPT_RENDER_ERROR", "INTERNAL_ERROR");
+            "PROMPT_RENDER_ERROR", "INTERNAL_ERROR",
+            "PATTERN_COMPILE_ERROR", "PATTERN_TIMEOUT",
+            "PATTERN_BUDGET_EXCEEDED");
     private static final Set<String> BUDGET_REASONS = Set.of(
             RuleExclusionReason.LIMIT_EXCEEDED,
             RuleExclusionReason.RULE_COUNT_EXCEEDED,

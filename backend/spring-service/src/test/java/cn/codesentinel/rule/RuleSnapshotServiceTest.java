@@ -36,7 +36,8 @@ class RuleSnapshotServiceTest {
         service = new RuleSnapshotService(snapshotRepository, itemRepository,
                 mock(RuleResolutionService.class),
                 new ReviewRulesProperties(true, "token", 50, 500, 2_000, 200,
-                        8_000, 10, 100, 1),
+                        8_000, 10, 100, 1,
+                        new ReviewRulesProperties.PatternSettings(true)),
                 objectMapper);
     }
 
@@ -131,6 +132,71 @@ class RuleSnapshotServiceTest {
                 .thenReturn(Optional.of(snapshot(regexPayload)));
         assertEquals("rule_type_unsupported",
                 service.loadForPrContext(TASK_ID, OWNER, REPO).reason());
+    }
+
+    @Test
+    void shouldAcceptPatternSnapshot() {
+        RulePayload payload = payload(patternItem("P-001", 1,
+                "execute\\s*\\(.*\\+.*\\)"), List.of());
+        when(snapshotRepository.findByTaskId(TASK_ID))
+                .thenReturn(Optional.of(snapshot(payload)));
+
+        RulePayload loaded = service.loadForPrContext(TASK_ID, OWNER, REPO);
+
+        assertEquals("READY", loaded.status());
+        assertNull(loaded.reason());
+        assertEquals("PATTERN", loaded.items().get(0).detectionType());
+        assertEquals("execute\\s*\\(.*\\+.*\\)",
+                loaded.items().get(0).pattern());
+    }
+
+    @Test
+    void shouldAcceptMixedPromptAndPatternSnapshot() {
+        RulePayloadItem prompt = item("A-001", 1);
+        RulePayloadItem pattern = patternItem("P-001", 1, "[a-z_]+");
+        List<RulePayloadItem> items = List.of(prompt, pattern);
+        RulePayload payload = new RulePayload(1, SNAPSHOT_ID, TASK_ID,
+                "owner/repo", RuleCanonicalizer.hash(items), "READY", null, 0,
+                List.of(), items);
+        when(snapshotRepository.findByTaskId(TASK_ID))
+                .thenReturn(Optional.of(snapshot(payload)));
+
+        RulePayload loaded = service.loadForPrContext(TASK_ID, OWNER, REPO);
+
+        assertEquals("READY", loaded.status());
+        assertEquals(2, loaded.items().size());
+    }
+
+    @Test
+    void shouldRejectPatternSnapshotWithoutValidPattern() {
+        for (String pattern : new String[]{null, "", "a*", "foo(?=bar)",
+                "x".repeat(201)}) {
+            RulePayload payload = payload(patternItem("P-001", 1, pattern),
+                    List.of());
+            when(snapshotRepository.findByTaskId(TASK_ID))
+                    .thenReturn(Optional.of(snapshot(payload)));
+
+            RulePayload loaded = service.loadForPrContext(TASK_ID, OWNER,
+                    REPO);
+
+            assertEquals("UNAVAILABLE", loaded.status());
+            assertEquals("invalid_snapshot", loaded.reason());
+        }
+    }
+
+    @Test
+    void shouldRejectUnknownDetectionType() {
+        RulePayloadItem unknown = new RulePayloadItem("U-001", 1, "SECURITY",
+                "HIGH", List.of("JAVA"), List.of(), "SEMGREP", "title",
+                "description", "instruction", null, List.of());
+        RulePayload payload = payload(unknown, List.of());
+        when(snapshotRepository.findByTaskId(TASK_ID))
+                .thenReturn(Optional.of(snapshot(payload)));
+
+        RulePayload loaded = service.loadForPrContext(TASK_ID, OWNER, REPO);
+
+        assertEquals("UNAVAILABLE", loaded.status());
+        assertEquals("rule_type_unsupported", loaded.reason());
     }
 
     @Test
@@ -348,5 +414,12 @@ class RuleSnapshotServiceTest {
         return new RulePayloadItem(ruleKey, version, "SECURITY", "HIGH",
                 List.of("JAVA"), List.of(), "PROMPT", "title", "description",
                 "instruction", null, List.of());
+    }
+
+    private static RulePayloadItem patternItem(String ruleKey, int version,
+                                               String pattern) {
+        return new RulePayloadItem(ruleKey, version, "SECURITY", "HIGH",
+                List.of("JAVA"), List.of(), "PATTERN", "title", "description",
+                "instruction", pattern, List.of());
     }
 }

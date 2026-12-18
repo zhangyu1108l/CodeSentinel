@@ -308,6 +308,9 @@ class FileContent(BaseModel):
     path is the new-side path used to join this content with a FileDiff.
     content is None whenever the source could not be read, and error then
     carries the reason so the builder can record it instead of failing.
+    content_truncated mirrors the Java PR context flag; it defaults to
+    False for backward compatibility and is fail-closed for deterministic
+    PATTERN scanning (a truncated file is never scanned as if complete).
     Callers must never log content: it is untrusted user source code.
     """
 
@@ -315,6 +318,7 @@ class FileContent(BaseModel):
     revision: str | None = None
     content: str | None = None
     error: str | None = None
+    content_truncated: bool = False
 
 
 class FileContext(BaseModel):
@@ -337,6 +341,7 @@ class FileContext(BaseModel):
     content: FileContent | None = None
     line_count: int = 0
     content_available: bool = False
+    content_truncated: bool = False
     changed_symbols: list[SymbolRef] = Field(default_factory=list)
     methods: list[MethodContext] = Field(default_factory=list)
     classes: list[ClassContext] = Field(default_factory=list)

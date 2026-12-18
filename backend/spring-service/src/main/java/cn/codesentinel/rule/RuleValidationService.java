@@ -54,8 +54,10 @@ public class RuleValidationService {
                 && !request.detectionType().isBlank()) {
             detectionType = parseDetectionType(request.detectionType());
         }
-        if (detectionType != RuleDetectionType.PROMPT) {
-            throw RuleApiException.invalid("detection_type", "unsupported");
+        if (detectionType == RuleDetectionType.PATTERN
+                && !properties.patternEnabled()) {
+            throw RuleApiException.invalid("detection_type",
+                    "pattern_disabled");
         }
         String title = promptText(request.title(), "title",
                 properties.maxTitleChars());
@@ -63,15 +65,26 @@ public class RuleValidationService {
                 properties.maxDescriptionChars());
         String instruction = promptText(request.instruction(), "instruction",
                 properties.maxInstructionChars());
-        String pattern = text(request.pattern(), "pattern",
-                MAX_PATH_GLOB_CHARS, false);
-        if (pattern != null) {
-            throw RuleApiException.invalid("pattern", "unsupported");
+        String pattern = null;
+        if (detectionType == RuleDetectionType.PATTERN) {
+            RulePatternValidator.Validation validation =
+                    RulePatternValidator.validate(request.pattern());
+            if (!validation.valid()) {
+                throw RuleApiException.invalid("pattern",
+                        validation.reason());
+            }
+            pattern = validation.pattern();
+        } else {
+            String rejectedPattern = text(request.pattern(), "pattern",
+                    MAX_PATH_GLOB_CHARS, false);
+            if (rejectedPattern != null) {
+                throw RuleApiException.invalid("pattern", "unsupported");
+            }
         }
         List<String> references = validateReferences(request.references());
         return new NormalizedRule(ruleKey, category, severity, languages,
                 pathGlobs, detectionType, title, description, instruction,
-                references);
+                pattern, references);
     }
 
     private static List<String> validateLanguages(List<String> values) {
@@ -106,9 +119,15 @@ public class RuleValidationService {
         }
         List<String> normalized = new ArrayList<>(values.size());
         for (String value : values) {
-            String glob = text(value, "path_globs", MAX_PATH_GLOB_CHARS, true);
-            if (glob.contains("..") || glob.startsWith("/")) {
+            if (value == null || value.isBlank()) {
+                throw RuleApiException.invalid("path_globs", "required");
+            }
+            String glob = RuleCanonicalizer.normalize(value);
+            if (!RulePathValidator.isRepositoryRelativePath(glob)) {
                 throw RuleApiException.invalid("path_globs", "invalid");
+            }
+            if (glob.length() > MAX_PATH_GLOB_CHARS) {
+                throw RuleApiException.invalid("path_globs", "too_long");
             }
             normalized.add(glob);
         }
@@ -146,7 +165,9 @@ public class RuleValidationService {
             throw RuleApiException.invalid(field, "code_fence");
         }
         if (lower.contains("<project_rules>")
-                || lower.contains("</project_rules>")) {
+                || lower.contains("</project_rules>")
+                || lower.contains("<pattern_candidates>")
+                || lower.contains("</pattern_candidates>")) {
             throw RuleApiException.invalid(field, "prompt_boundary");
         }
         return normalized;
@@ -160,16 +181,8 @@ public class RuleValidationService {
             }
             return null;
         }
+        rejectUnsafeCharacters(value, field);
         String normalized = RuleCanonicalizer.normalize(value.strip());
-        for (int index = 0; index < normalized.length(); index++) {
-            char current = normalized.charAt(index);
-            if (current != '\n' && Character.isISOControl(current)) {
-                throw RuleApiException.invalid(field, "control_character");
-            }
-            if (isForbiddenFormatting(current)) {
-                throw RuleApiException.invalid(field, "forbidden_character");
-            }
-        }
         normalized = normalized.replaceAll("\n{3,}", "\n\n");
         if (normalized.length() > maxChars) {
             throw RuleApiException.invalid(field, "too_long");
@@ -177,11 +190,30 @@ public class RuleValidationService {
         return normalized;
     }
 
-    private static boolean isForbiddenFormatting(char value) {
-        return (value >= '\u202A' && value <= '\u202E')
-                || (value >= '\u2066' && value <= '\u2069')
-                || (value >= '\u200B' && value <= '\u200D')
-                || value == '\uFEFF';
+    /**
+     * Reject unsafe Unicode general categories rather than finite lists:
+     * Cc controls (LF is the only allowed control), Cf formatting characters
+     * (bidi, zero-width, BOM, soft hyphen, ...), Cs unpaired surrogates and
+     * Zl/Zp line and paragraph separators.
+     */
+    private static void rejectUnsafeCharacters(String value, String field) {
+        for (int index = 0; index < value.length(); ) {
+            int codePoint = value.codePointAt(index);
+            index += Character.charCount(codePoint);
+            if (codePoint == '\n') {
+                continue;
+            }
+            int type = Character.getType(codePoint);
+            if (type == Character.CONTROL) {
+                throw RuleApiException.invalid(field, "control_character");
+            }
+            if (type == Character.FORMAT
+                    || type == Character.SURROGATE
+                    || type == Character.LINE_SEPARATOR
+                    || type == Character.PARAGRAPH_SEPARATOR) {
+                throw RuleApiException.invalid(field, "forbidden_character");
+            }
+        }
     }
 
     public record NormalizedRule(
@@ -194,6 +226,7 @@ public class RuleValidationService {
             String title,
             String description,
             String instruction,
+            String pattern,
             List<String> references) {
     }
 }

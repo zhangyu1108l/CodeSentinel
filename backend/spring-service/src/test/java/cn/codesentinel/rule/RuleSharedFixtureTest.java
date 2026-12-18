@@ -248,6 +248,7 @@ class RuleSharedFixtureTest {
 
     private static ReviewRulesProperties properties() {
         return new ReviewRulesProperties(true, "token", 50, 500, 2_000, 200,
-                8_000, 10, 100, 1);
+                8_000, 10, 100, 1,
+                new ReviewRulesProperties.PatternSettings(false));
     }
 }

@@ -1,6 +1,6 @@
 import math
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.analyzers.execution import PROCESS_CLEANUP_RESERVE_SECONDS
@@ -48,6 +48,17 @@ class Settings(BaseSettings):
     STATIC_ANALYSIS_BANDIT_EXECUTABLE: str = "bandit"
     STATIC_ANALYSIS_SEMGREP_EXECUTABLE: str = "semgrep"
     STATIC_ANALYSIS_SEMGREP_CONFIG: str = ""
+
+    # PATTERN rules stay off until the Phase 13 rollout explicitly enables
+    # them.  Budgets mirror agent/app/rules/pattern.py defaults.
+    RULES_PATTERN_ENABLED: bool = False
+    RULES_PATTERN_LINE_TIMEOUT_MS: int = Field(default=50, ge=1)
+    RULES_PATTERN_TASK_BUDGET_MS: int = Field(default=2000, ge=0)
+    RULES_PATTERN_MAX_CANDIDATES_PER_RULE: int = Field(default=20, ge=1)
+    RULES_PATTERN_MAX_CANDIDATES_PER_TASK: int = Field(default=50, ge=1)
+    RULES_PATTERN_MAX_CHANGED_LINES: int = Field(default=5000, ge=1)
+    RULES_PATTERN_MAX_CONCURRENCY: int = Field(default=2, ge=1, le=2)
+    RULES_PATTERN_BLOCK_MAX_CHARS: int = Field(default=8000, ge=1)
 
     @field_validator("JAVA_SERVICE_INTERNAL_TOKEN")
     @classmethod

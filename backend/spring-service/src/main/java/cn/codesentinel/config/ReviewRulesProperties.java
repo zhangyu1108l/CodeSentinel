@@ -8,7 +8,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * <p>{@code enabled} defaults to false so deploying the code without the
  * DDL or without a configured internal token cannot change production
  * behaviour. The limits mirror the accepted design and are enforced by
- * both the write path and the resolution budget.
+ * both the write path and the resolution budget. PATTERN rules have an
+ * independent fail-safe switch (Phase 13.0 / {@code review.rules.pattern
+ * .enabled}) that defaults to false until the Python executor is ready.
  */
 @ConfigurationProperties(prefix = "review.rules")
 public record ReviewRulesProperties(
@@ -21,7 +23,8 @@ public record ReviewRulesProperties(
         int maxTotalChars,
         int maxPathGlobs,
         int maxSetItems,
-        int resolutionPolicyVersion) {
+        int resolutionPolicyVersion,
+        PatternSettings pattern) {
 
     public static final int SCHEMA_VERSION = 1;
 
@@ -52,5 +55,18 @@ public record ReviewRulesProperties(
         resolutionPolicyVersion = resolutionPolicyVersion > 0
                 ? resolutionPolicyVersion
                 : DEFAULT_RESOLUTION_POLICY_VERSION;
+        pattern = pattern == null ? new PatternSettings(false) : pattern;
+    }
+
+    /**
+     * Fail-safe PATTERN switch. Mirrors {@code review.rules.pattern.enabled}
+     * and is false when the nested block is absent from configuration.
+     */
+    public boolean patternEnabled() {
+        return pattern.enabled();
+    }
+
+    /** Nested {@code review.rules.pattern} block (Phase 13.0). */
+    public record PatternSettings(boolean enabled) {
     }
 }

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -28,7 +29,8 @@ class RuleDefinitionServiceTest {
     void setUp() {
         repository = mock(RuleDefinitionRepository.class);
         ReviewRulesProperties properties = new ReviewRulesProperties(true,
-                "token", 50, 500, 2_000, 200, 8_000, 10, 100, 1);
+                "token", 50, 500, 2_000, 200, 8_000, 10, 100, 1,
+                new ReviewRulesProperties.PatternSettings(true));
         service = new RuleDefinitionService(repository,
                 new RuleValidationService(properties), new ObjectMapper());
     }
@@ -50,6 +52,30 @@ class RuleDefinitionServiceTest {
         assertEquals("ACTIVE", response.status());
         assertEquals("PROJ-AUTH-001", response.ruleKey());
         assertEquals(List.of("JAVA"), response.languages());
+        assertEquals("PROMPT", response.detectionType());
+        assertNull(response.pattern());
+    }
+
+    @Test
+    void shouldPersistPatternForPatternRule() {
+        when(repository.existsByRuleKey("PROJ-PAT-001")).thenReturn(false);
+        when(repository.saveAndFlush(any(RuleDefinition.class)))
+                .thenAnswer(invocation -> {
+                    RuleDefinition definition = invocation.getArgument(0);
+                    ReflectionTestUtils.setField(definition, "id", 2L);
+                    return definition;
+                });
+
+        RuleDefinitionResponse response = service.create(
+                patternRequest("execute\\s*\\(.*\\+.*\\)"));
+
+        assertEquals("PATTERN", response.detectionType());
+        assertEquals("execute\\s*\\(.*\\+.*\\)", response.pattern());
+        org.mockito.ArgumentCaptor<RuleDefinition> captor =
+                org.mockito.ArgumentCaptor.forClass(RuleDefinition.class);
+        verify(repository).saveAndFlush(captor.capture());
+        assertEquals("execute\\s*\\(.*\\+.*\\)",
+                captor.getValue().getPattern());
     }
 
     @Test
@@ -160,6 +186,14 @@ class RuleDefinitionServiceTest {
                 "Controllers must authorize", "Every handler must check.",
                 "Flag missing checks.", null, List.of("PROJECT-SEC-3"),
                 expectedVersion);
+    }
+
+    private static RuleDefinitionRequest patternRequest(String pattern) {
+        return new RuleDefinitionRequest("PROJ-PAT-001", "SECURITY", "HIGH",
+                List.of("JAVA"), List.of("**/*.java"), "PATTERN",
+                "SQL concatenation", "External input concatenated into SQL.",
+                "Flag concatenated SQL execution.", pattern, List.of("CWE-89"),
+                null);
     }
 
     private static RuleDefinition definition(long id, String ruleKey,

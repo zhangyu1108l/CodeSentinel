@@ -65,6 +65,77 @@ def test_unsafe_text_is_rejected(overrides):
         render_rules_block([RenderableRule(make_rule(**overrides))])
 
 
+@pytest.mark.parametrize(
+    "field",
+    ["title", "description", "instruction"],
+)
+@pytest.mark.parametrize(
+    "token",
+    [
+        "<pattern_candidates>",
+        "</pattern_candidates>",
+        "<PATTERN_CANDIDATES>",
+        "</Pattern_Candidates>",
+    ],
+)
+def test_pattern_boundaries_are_rejected_in_prompt_rule_text(field, token):
+    rule = make_rule(**{field: f"before {token} after"})
+    with pytest.raises(UnsafeRuleTextError):
+        render_rules_block([RenderableRule(rule)])
+
+
+@pytest.mark.parametrize(
+    "char",
+    [
+        "\x00",
+        "\x01",
+        "\t",
+        "\r",
+        "\x7f",
+        "\x80",
+        "\x85",
+        "\x9f",
+        "\u061c",
+        "\u200e",
+        "\u200f",
+        "\u202e",
+        "\u2066",
+        "\u200b",
+        "\u200c",
+        "\u200d",
+        "\u2060",
+        "\u00ad",
+        "\ufeff",
+        "\u2028",
+        "\u2029",
+        chr(0xE0001),
+        chr(0xD800),
+    ],
+)
+def test_unsafe_unicode_categories_are_rejected_in_prompt_rule_text(char):
+    rule = make_rule(title=f"before{char}after")
+    with pytest.raises(UnsafeRuleTextError):
+        render_rules_block([RenderableRule(rule)])
+
+
+def test_valid_unicode_and_single_newline_rule_text_is_preserved():
+    title = "Check 用户 🚀 café"
+    description = "First line\n\nSecond line"
+    block = render_rules_block(
+        [
+            RenderableRule(
+                make_rule(
+                    title=title,
+                    description=description,
+                    instruction="Flag handlers.",
+                )
+            )
+        ]
+    )
+    assert title in block
+    assert description in block
+
+
 def test_rule_count_budget_is_enforced():
     rules = [
         RenderableRule(make_rule(rule_key=f"RULE-{index:03d}"))

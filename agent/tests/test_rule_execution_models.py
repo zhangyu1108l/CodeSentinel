@@ -111,13 +111,25 @@ class TestFiniteEnums:
         )
 
     def test_record_reason_subsets_are_disjoint(self):
-        skip = {"LANGUAGE_MISMATCH", "PATH_MISMATCH", "DISABLED"}
+        skip = {
+            "LANGUAGE_MISMATCH",
+            "PATH_MISMATCH",
+            "DISABLED",
+            "NO_MATCH",
+            "CONTENT_UNAVAILABLE",
+        }
         budget = {
             "LIMIT_EXCEEDED",
             "RULE_COUNT_EXCEEDED",
             "TOTAL_TEXT_EXCEEDED",
         }
-        failed = {"PROMPT_RENDER_ERROR", "INTERNAL_ERROR"}
+        failed = {
+            "PROMPT_RENDER_ERROR",
+            "INTERNAL_ERROR",
+            "PATTERN_COMPILE_ERROR",
+            "PATTERN_TIMEOUT",
+            "PATTERN_BUDGET_EXCEEDED",
+        }
         all_reasons = {item.value for item in RuleExecutionReason}
         assert all_reasons == skip | budget | failed
         assert not (skip & budget)
@@ -180,11 +192,16 @@ class TestStrictResultModels:
             ("SKIPPED", "LANGUAGE_MISMATCH"),
             ("SKIPPED", "PATH_MISMATCH"),
             ("SKIPPED", "DISABLED"),
+            ("SKIPPED", "NO_MATCH"),
+            ("SKIPPED", "CONTENT_UNAVAILABLE"),
             ("BUDGET_EXCLUDED", "LIMIT_EXCEEDED"),
             ("BUDGET_EXCLUDED", "RULE_COUNT_EXCEEDED"),
             ("BUDGET_EXCLUDED", "TOTAL_TEXT_EXCEEDED"),
             ("FAILED", "PROMPT_RENDER_ERROR"),
             ("FAILED", "INTERNAL_ERROR"),
+            ("FAILED", "PATTERN_COMPILE_ERROR"),
+            ("FAILED", "PATTERN_TIMEOUT"),
+            ("FAILED", "PATTERN_BUDGET_EXCEEDED"),
         ],
     )
     def test_valid_status_reason_pairs(self, status, reason):
@@ -198,9 +215,11 @@ class TestStrictResultModels:
         ("status", "reason"),
         [
             ("SKIPPED", "INTERNAL_ERROR"),
+            ("SKIPPED", "PATTERN_TIMEOUT"),
             ("BUDGET_EXCLUDED", "INTERNAL_ERROR"),
             ("FAILED", "LANGUAGE_MISMATCH"),
             ("FAILED", "TOTAL_TEXT_EXCEEDED"),
+            ("FAILED", "NO_MATCH"),
             ("CHECKED", None),
         ],
     )

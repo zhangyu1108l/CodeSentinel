@@ -189,7 +189,7 @@ public class RuleResolutionService {
         return status == RuleStatus.ACTIVE || status == RuleStatus.DEPRECATED;
     }
 
-    private static String invalidReason(ResolvedRule rule) {
+    private String invalidReason(ResolvedRule rule) {
         if (rule.ruleKey() == null || rule.ruleKey().length() > 64
                 || !RuleValidationService.RULE_KEY.matcher(
                 rule.ruleKey()).matches()) {
@@ -203,8 +203,18 @@ public class RuleResolutionService {
                 || rule.category() == null || rule.severity() == null) {
             return "required_field";
         }
-        if (rule.detectionType() != RuleDetectionType.PROMPT
-                || rule.pattern() != null) {
+        if (rule.detectionType() == RuleDetectionType.PATTERN) {
+            if (!properties.patternEnabled()) {
+                return "pattern_disabled";
+            }
+            if (!RulePatternValidator.validate(rule.pattern()).valid()) {
+                return "pattern";
+            }
+        } else if (rule.detectionType() == RuleDetectionType.PROMPT) {
+            if (rule.pattern() != null) {
+                return "detection_type";
+            }
+        } else {
             return "detection_type";
         }
         if (rule.instruction() == null || rule.instruction().isBlank()) {

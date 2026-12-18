@@ -1,0 +1,60 @@
+{
+  "case_id": "pattern-python-001",
+  "language": "python",
+  "source": {
+    "file_path": "app/pattern_examples.py",
+    "code": "def read(user_input):\n    return eval(user_input)\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-EVAL-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "CRITICAL",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "app/**/*.py"
+      ],
+      "detection_type": "PATTERN",
+      "title": "Dynamic code execution",
+      "description": "eval must not receive untrusted input.",
+      "instruction": "Confirm that the candidate eval call receives trusted input.",
+      "pattern": "eval\\(",
+      "references": [
+        "CWE-95"
+      ]
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "CRITICAL",
+      "confidence": 0.95,
+      "rule_id": "CS-SEC-EVAL-001",
+      "title": "Untrusted eval input",
+      "file_path": "app/pattern_examples.py",
+      "start_line": 2,
+      "end_line": 2,
+      "description": "The changed line evaluates user input.",
+      "reason": "The function argument is passed to eval directly.",
+      "suggestion": "Replace eval with an explicit parser.",
+      "references": [
+        "CWE-95"
+      ]
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-SEC-EVAL-001",
+      "category": "SECURITY",
+      "severity": "CRITICAL",
+      "file_path": "app/pattern_examples.py",
+      "start_line": 2,
+      "end_line": 2,
+      "description": "Untrusted eval input."
+    }
+  ],
+  "notes": "Python normal hit."
+}

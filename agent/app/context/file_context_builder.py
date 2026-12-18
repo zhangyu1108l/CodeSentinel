@@ -74,6 +74,7 @@ def build_file_context(
     revision; the diff alone stays available for review.
     """
     notes: list[str] = list(file_diff.notes)
+    truncated = content is not None and content.content_truncated
 
     if file_diff.status is FileStatus.REMOVED:
         if content is not None:
@@ -86,6 +87,7 @@ def build_file_context(
             content=None,
             line_count=0,
             content_available=False,
+            content_truncated=truncated,
             skipped_reason=SKIP_FILE_REMOVED,
             notes=notes,
         )
@@ -97,6 +99,7 @@ def build_file_context(
             content=None,
             line_count=0,
             content_available=False,
+            content_truncated=False,
             skipped_reason=SKIP_CONTENT_UNAVAILABLE,
             notes=notes,
         )
@@ -108,6 +111,7 @@ def build_file_context(
             content=None,
             line_count=0,
             content_available=False,
+            content_truncated=truncated,
             skipped_reason=SKIP_PATH_MISMATCH,
             notes=notes,
         )
@@ -119,6 +123,7 @@ def build_file_context(
             content=content,
             line_count=0,
             content_available=False,
+            content_truncated=truncated,
             skipped_reason=SKIP_CONTENT_UNAVAILABLE,
             notes=notes,
         )
@@ -130,6 +135,7 @@ def build_file_context(
             content=content,
             line_count=0,
             content_available=False,
+            content_truncated=truncated,
             skipped_reason=SKIP_BINARY_CONTENT,
             notes=notes,
         )
@@ -160,6 +166,7 @@ def build_file_context(
         content=content,
         line_count=line_count,
         content_available=True,
+        content_truncated=truncated,
         skipped_reason=None,
         notes=notes,
     )

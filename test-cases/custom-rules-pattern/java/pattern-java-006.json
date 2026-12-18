@@ -1,0 +1,58 @@
+{
+  "case_id": "pattern-java-006",
+  "language": "java",
+  "source": {
+    "file_path": "src/main/java/demo/PatternExamples.java",
+    "code": "package demo;\n\nclass PatternExamples {\n    void read(javax.servlet.http.HttpServletRequest request) {\n        String name = request.getParameter(\"name\");\n        String safe = \"constant\";\n    }\n}\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-PARAM-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "languages": [
+        "JAVA"
+      ],
+      "path_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "detection_type": "PATTERN",
+      "title": "Request parameter read",
+      "description": "Request parameters must be validated before use.",
+      "instruction": "Confirm that the candidate request parameter read is validated.",
+      "pattern": "getParameter\\(",
+      "references": [
+        "CWE-20"
+      ]
+    }
+  ],
+  "model_findings": [
+    {
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "confidence": 0.6,
+      "rule_id": "CS-SEC-PARAM-001",
+      "title": "Candidate attributed to the wrong line",
+      "file_path": "src/main/java/demo/PatternExamples.java",
+      "start_line": 6,
+      "end_line": 6,
+      "description": "The finding does not overlap the submitted candidate.",
+      "reason": "Wrong attribution must be rejected, not re-pointed.",
+      "suggestion": "Report the candidate line only.",
+      "references": []
+    }
+  ],
+  "expected_findings": [
+    {
+      "rule_id": "CS-SEC-PARAM-001",
+      "category": "SECURITY",
+      "severity": "HIGH",
+      "file_path": "src/main/java/demo/PatternExamples.java",
+      "start_line": 5,
+      "end_line": 5,
+      "description": "The real candidate is line 5."
+    }
+  ],
+  "notes": "Wrong attribution: a finding outside the submitted candidate is rejected."
+}

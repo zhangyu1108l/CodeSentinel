@@ -1,0 +1,34 @@
+{
+  "case_id": "pattern-python-002",
+  "language": "python",
+  "source": {
+    "file_path": "app/safe_examples.py",
+    "code": "def read(user_input):\n    return user_input.strip()\n"
+  },
+  "rules": [
+    {
+      "rule_key": "CS-SEC-EVAL-001",
+      "rule_version": 1,
+      "category": "SECURITY",
+      "severity": "CRITICAL",
+      "languages": [
+        "PYTHON"
+      ],
+      "path_globs": [
+        "app/**/*.py"
+      ],
+      "detection_type": "PATTERN",
+      "title": "Dynamic code execution",
+      "description": "eval must not receive untrusted input.",
+      "instruction": "Confirm that the candidate eval call receives trusted input.",
+      "pattern": "eval\\(",
+      "references": [
+        "CWE-95"
+      ]
+    }
+  ],
+  "model_findings": [],
+  "expected_findings": [],
+  "negative": true,
+  "notes": "Python no-match negative."
+}

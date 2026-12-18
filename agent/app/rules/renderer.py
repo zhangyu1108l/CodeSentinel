@@ -13,6 +13,7 @@ or excessive text is refused as a per-rule failure by the executor.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -29,11 +30,21 @@ RULES_BLOCK_GUARD = (
 MAX_RULES_TEXT_CHARS = 8000
 MAX_RULE_COUNT = 50
 
-_FORBIDDEN_RANGES = (
-    ("\u202a", "\u202e"),
-    ("\u2066", "\u2069"),
-    ("\u200b", "\u200d"),
+#: Boundaries that must never appear inside rule text rendered into a
+#: separate prompt data block (PROMPT or PATTERN).
+_RESERVED_BOUNDARIES = (
+    "<project_rules>",
+    "</project_rules>",
+    "<pattern_candidates>",
+    "</pattern_candidates>",
 )
+
+#: Explicit Unicode general categories rejected in rule text.
+#: Cc covers C0/C1 controls; Cf covers bidi controls, zero-width and other
+#: formatting characters including BOM; Zl/Zp are line/paragraph separators;
+#: Cs is an unpaired surrogate. Ordinary Zs spaces (including NBSP) remain
+#: allowed, matching the Java write path. Only LF is allowed among Cc.
+_UNSAFE_TEXT_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
 
 
 class RuleRenderError(ValueError):
@@ -57,11 +68,18 @@ class RenderableRule:
 
 
 def validate_rule_text(value: str, field: str, rule_key: str) -> str:
-    """Reject rule text that could break out of the data block."""
+    """Reject rule text that could break out of a prompt data block.
+
+    Reserved PROMPT and PATTERN boundaries are rejected case-insensitively.
+    Unicode validation uses general categories rather than a finite list:
+    Cc controls (except LF), Cf formatting characters (bidi controls,
+    zero-width characters, BOM, soft hyphen, ...), Zl/Zp separators and Cs
+    unpaired surrogates are refused.
+    """
     if not isinstance(value, str):
         raise UnsafeRuleTextError(f"{rule_key}: {field} is not text")
     lowered = value.lower()
-    if RULES_BLOCK_START.lower() in lowered or RULES_BLOCK_END.lower() in lowered:
+    if any(token in lowered for token in _RESERVED_BOUNDARIES):
         raise UnsafeRuleTextError(f"{rule_key}: {field} contains a reserved boundary")
     if "```" in value:
         raise UnsafeRuleTextError(f"{rule_key}: {field} contains a code fence")
@@ -70,13 +88,13 @@ def validate_rule_text(value: str, field: str, rule_key: str) -> str:
         # did not come from the trusted write path.
         raise UnsafeRuleTextError(f"{rule_key}: {field} contains excess newlines")
     for char in value:
-        code = ord(char)
-        if char != "\n" and (code < 32 or code == 127):
+        if char == "\n":
+            continue
+        category = unicodedata.category(char)
+        if category == "Cc":
             raise UnsafeRuleTextError(f"{rule_key}: {field} contains a control character")
-        if any(start <= char <= end for start, end in _FORBIDDEN_RANGES):
-            raise UnsafeRuleTextError(f"{rule_key}: {field} contains a formatting character")
-        if char == "\ufeff":
-            raise UnsafeRuleTextError(f"{rule_key}: {field} contains a BOM")
+        if category in _UNSAFE_TEXT_CATEGORIES:
+            raise UnsafeRuleTextError(f"{rule_key}: {field} contains a forbidden character")
     return value
 
 

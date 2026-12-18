@@ -62,6 +62,11 @@ class RuleExecutionReason(str, Enum):
     TOTAL_TEXT_EXCEEDED = "TOTAL_TEXT_EXCEEDED"
     PROMPT_RENDER_ERROR = "PROMPT_RENDER_ERROR"
     INTERNAL_ERROR = "INTERNAL_ERROR"
+    NO_MATCH = "NO_MATCH"
+    CONTENT_UNAVAILABLE = "CONTENT_UNAVAILABLE"
+    PATTERN_COMPILE_ERROR = "PATTERN_COMPILE_ERROR"
+    PATTERN_TIMEOUT = "PATTERN_TIMEOUT"
+    PATTERN_BUDGET_EXCEEDED = "PATTERN_BUDGET_EXCEEDED"
 
 
 class RuleUnavailableReason(str, Enum):
@@ -81,6 +86,8 @@ SKIP_REASONS = frozenset(
         RuleExecutionReason.LANGUAGE_MISMATCH,
         RuleExecutionReason.PATH_MISMATCH,
         RuleExecutionReason.DISABLED,
+        RuleExecutionReason.NO_MATCH,
+        RuleExecutionReason.CONTENT_UNAVAILABLE,
     }
 )
 BUDGET_REASONS = frozenset(
@@ -94,6 +101,9 @@ FAILED_REASONS = frozenset(
     {
         RuleExecutionReason.PROMPT_RENDER_ERROR,
         RuleExecutionReason.INTERNAL_ERROR,
+        RuleExecutionReason.PATTERN_COMPILE_ERROR,
+        RuleExecutionReason.PATTERN_TIMEOUT,
+        RuleExecutionReason.PATTERN_BUDGET_EXCEEDED,
     }
 )
 BUDGET_EXCLUSION_REASONS = frozenset(

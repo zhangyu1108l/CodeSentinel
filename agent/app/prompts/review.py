@@ -79,6 +79,7 @@ def build_messages(
     context_report: dict | None = None,
     static_findings: list[StaticAnalysisFinding] | None = None,
     rules_block: str | None = None,
+    pattern_candidates_block: str | None = None,
 ) -> list[dict]:
     """Build the chat messages for a review request.
 
@@ -107,6 +108,11 @@ def build_messages(
     only ever be supplied from a gate-validated RuleExecutionContext; this
     builder never parses rules itself and never accepts a block assembled
     from PR content. None leaves the user message unchanged.
+
+    pattern_candidates_block is the already rendered <pattern_candidates>
+    data block (Phase 13.0-D). It is appended after <project_rules> and, like
+    the rule block, must only come from the trusted executor. None keeps the
+    Phase 12 prompt byte for byte unchanged.
     """
     if request.files:
         files_section = ", ".join(request.files)
@@ -138,6 +144,8 @@ def build_messages(
         content += "\n\n" + render_static_findings(static_findings)
     if rules_block:
         content += "\n\n" + rules_block
+    if pattern_candidates_block:
+        content += "\n\n" + pattern_candidates_block
 
     return [
         {"role": "system", "content": SYSTEM_PROMPT},

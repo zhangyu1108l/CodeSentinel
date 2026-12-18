@@ -1,9 +1,9 @@
 # CodeSentinel Custom Rules
 
-> 适用版本：Phase 12（12.1–12.6 已完成；12.7 文档收尾）
-> 当前契约：`docs/reports/Phase12_1_B_Custom_Rules_Architecture_Design.md`（ACCEPTED REV 3.2，2026-12-09）
-> 当前状态：仅实现 `PROMPT` 规则；`PATTERN` / Regex 明确留待 Phase 13.0
-> 本文只描述已经实现并经过测试的行为；未实现的能力会明确标注
+> 适用版本：Phase 12（已合并 `main`）+ Phase 13.0（PATTERN / Regex 已实现，默认关闭；PR #11 待合并）
+> 当前契约：`docs/reports/Phase12_1_B_Custom_Rules_Architecture_Design.md`（ACCEPTED REV 3.2，2026-12-09）+ `docs/reports/Phase13_0_A_Design.md`（D1–D14，FROZEN）
+> 当前状态：`PROMPT` 与 `PATTERN` 均已实现并经过测试；`PATTERN` 生产默认关闭，只有显式打开双端开关后才扫描
+> 本文描述已经实现的行为；未实测的模型质量、真实 GitHub / DeepSeek 联调等限制在 §16 / §17 明确标注，不得按“已实测”理解
 
 ---
 
@@ -15,8 +15,8 @@ Custom Rules 是**项目级、可版本化的审查检查项**。规则不是可
 
 | 类型 | 状态 | 说明 |
 |---|---|---|
-| `PROMPT` | ✅ 已实现 | 规则文本作为 Prompt 中的检查标准 |
-| `PATTERN` | ⬜ 未实现 | Regex 明确留待 Phase 13.0；当前写入与执行均拒绝/判为不可用 |
+| `PROMPT` | ✅ 已实现 | 规则文本作为 Prompt 中的检查标准，由 LLM 结合代码上下文判断 |
+| `PATTERN` | ✅ 已实现，默认关闭 | 先由确定性 Regex 扫描出候选，再由 LLM 确认；候选不是 Finding。开关、限制与预算见 §17 |
 
 ---
 
@@ -34,7 +34,7 @@ Custom Rules 是**项目级、可版本化的审查检查项**。规则不是可
 
 ### 2.2 非目标（Phase 12 明确不做）
 
-- 不执行用户规则代码，不运行 Regex，不引入沙箱。
+- Phase 12 不执行用户规则代码，也不运行 Regex；Phase 13.0 仅允许经过可移植方言校验的 Regex 扫描，仍不执行 PR 代码、不启动沙箱。
 - 不做 RAG / Milvus。
 - 不做规则管理 / 查看页面（OUT_OF_SCOPE）。
 - 不做用户级 RBAC；规则 API 只有服务级内部令牌。
@@ -112,11 +112,11 @@ Phase 12.2 新增表与既有表扩展均已在开发库执行。表结构定义
 | `severity` | 是 | `CRITICAL` / `HIGH` / `MEDIUM` / `LOW` / `INFO` |
 | `languages` | 是 | `JAVA` / `PYTHON` / `ANY`；`ANY` 必须单独使用 |
 | `path_globs` | 否 | 最多 10 个；每个 ≤200 字符；不得含 `..` 或以 `/` 开头 |
-| `detection_type` | 否 | 只能是 `PROMPT`；省略时默认 `PROMPT` |
+| `detection_type` | 否 | `PROMPT` / `PATTERN`；省略时默认 `PROMPT`；`PATTERN` 需要双端 pattern 开关打开 |
 | `title` | 是 | 最多 200 字符 |
 | `description` | 是 | 最多 2000 字符 |
 | `instruction` | 是 | 最多 500 字符；实际检查说明 |
-| `pattern` | 否 | 当前必须为空；非空会被 422 拒绝 |
+| `pattern` | `PATTERN` 时必填 | 最多 200 字符；必须通过可移植 Regex 方言校验（§17.3）。`PROMPT` 必须为空，非空会被 422 拒绝 |
 | `references` | 否 | 最多 20 条，每条 ≤512 字符；存储但 Phase 12.5 不渲染进 Prompt |
 | `expected_latest_version` | 追加版本时必填 | 必须等于当前最新版本，防止并发覆盖 |
 
@@ -140,7 +140,9 @@ Java 在写入时拒绝：
 - 超长文本；
 - 连续 3 个及以上换行会被折叠为 2 个换行（即最多保留一个空行）。
 
-Python 在渲染前会再次校验，防止绕过写入路径的恶意快照。规则文本不合法时只影响该条规则（标记 `FAILED` / `PROMPT_RENDER_ERROR`），不会执行。
+`PATTERN` 额外拒绝：换行 / 回车、ISO 控制字符、格式化字符、代码围栏、`<pattern_candidates>` 边界文本、零宽匹配，以及方言不允许的语法。写入与 Python gate 使用同一份方言契约（`test-vectors/pattern-dialect-vectors.json`，88 例），两端判定必须一致。
+
+Python 在渲染前会再次校验，防止绕过写入路径的恶意快照。规则文本不合法时只影响该条规则（`PROMPT` 标记 `FAILED` / `PROMPT_RENDER_ERROR`，`PATTERN` 标记 `FAILED` / `PATTERN_COMPILE_ERROR` 或 gate `UNAVAILABLE`），不会执行。
 
 ---
 
@@ -204,6 +206,8 @@ Python 在渲染前会再次校验，防止绕过写入路径的恶意快照。�
 | `TOTAL_TEXT_EXCEEDED` | 超过 `max-total-chars` 总文本预算 | 是 |
 
 排除身份固定为 `(rule_key, rule_version, reason)`；重复三元组会被去重/拒绝，不同版本保持不同记录。
+
+> Phase 13.0：pattern 子开关关闭时，新任务解析到的 `PATTERN` 规则按 `INVALID_RULE` 排除（内部原因 `pattern_disabled`），不新增对外排除原因码；已冻结的历史快照不受影响。方言非法的 `PATTERN` 同样记为 `INVALID_RULE`。
 
 ### 7.3 预算
 
@@ -317,7 +321,7 @@ detection_type, title, description, instruction, pattern, references
 - 有快照时始终下发，即使当前全局开关已关闭；Java 会记录“flag=false 但快照存在”的错误日志，但快照优先。
 - 没有快照且 `rules_enabled_at_creation=true`：Python 将 `rules=null + rulesEnabled=true` 判为 `UNAVAILABLE`，原因 `snapshot_missing`。
 - 没有快照且创建时关闭：Python 判为 `NOT_APPLICABLE`，不会生成 `rule_execution`。
-- Java 读取快照时会校验 task、repository、schema、规则类型、语言、excluded 不变量与 canonical hash；任一失败变成 `UNAVAILABLE`。PrContext 路径通过 `withUnavailable()` 保留原始 `items` / `excluded` 供诊断；审计/结果路径（`getValidatedSnapshotResponse()` / `getSnapshotResponse()`）通过 `withClearedUnavailableView()` 清空视图。Python gate 在 `UNAVAILABLE` 时隐藏 `items`、清空 `excluded`，并校验 `status` 取值与 task/repository 绑定，最终 LLM 不会获得该快照的规则内容。
+- Java 读取快照时会校验 task、repository、schema、规则类型、语言、excluded 不变量与 canonical hash；`PATTERN` 还会按共享方言重新校验 `pattern`，任一失败变成 `UNAVAILABLE`。PrContext 路径通过 `withUnavailable()` 保留原始 `items` / `excluded` 供诊断；审计/结果路径（`getValidatedSnapshotResponse()` / `getSnapshotResponse()`）通过 `withClearedUnavailableView()` 清空视图。Python gate 在 `UNAVAILABLE` 时隐藏 `items`、清空 `excluded`，并校验 `status` 取值与 task/repository 绑定，最终 LLM 不会获得该快照的规则内容。
 
 ---
 
@@ -328,9 +332,11 @@ detection_type, title, description, instruction, pattern, references
 ```text
 evaluate_rules_gate
     ↓
+scan_pattern_candidates_async（仅开关打开且存在可执行 PATTERN 规则）
+    ↓
 execute_rules
     ↓
-build_messages(rules_block=...)
+build_messages(rules_block=..., pattern_candidates_block=...)
     ↓
 LLM
     ↓
@@ -348,7 +354,7 @@ build_from_execution_context
 - 非空快照始终优先处理，即使 flag 为 false；
 - schema 必须为 1；task / repository 必须匹配（若提供）；
 - 快照 status 只能是 `READY` / `DEGRADED` / `UNAVAILABLE`；
-- items 必须语言合法、path globs ≤10 且非空、标题/描述/指令在限内、检测类型只能是 `PROMPT`；
+- items 必须语言合法、path globs ≤10 且非空、标题/描述/指令在限内、检测类型只能是 `PROMPT` 或 `PATTERN`；`PATTERN` 必须有合法 `pattern` 且通过共享方言校验，`PROMPT` 不得携带 `pattern`；
 - excluded 必须满足 D1/D3：`SHADOWED` 可与 winner 同 key，其他排除不得与 winner 重叠；`SHADOWED` 必须有 winner 或同 key 的非 SHADOWED 排除；重复三元组拒绝；
 - canonical hash 必须匹配；
 - 任何失败都返回 `UNAVAILABLE`，并带有限原因码：
@@ -396,9 +402,9 @@ Check: ...
 
 | 状态 | 含义 | 原因 |
 |---|---|---|
-| `CHECKED` | 规则文本已实际提交给模型（不表示模型遵守） | 无 |
-| `SKIPPED` | 规则不适用于本 PR | `LANGUAGE_MISMATCH` / `PATH_MISMATCH` / `DISABLED` |
-| `FAILED` | 规则执行/渲染失败 | `PROMPT_RENDER_ERROR` / `INTERNAL_ERROR` |
+| `CHECKED` | 规则文本或候选块已实际提交给模型（不表示模型遵守） | 无 |
+| `SKIPPED` | 规则不适用于本 PR，或扫描完成但没有候选 | `LANGUAGE_MISMATCH` / `PATH_MISMATCH` / `DISABLED` / `NO_MATCH` / `CONTENT_UNAVAILABLE` |
+| `FAILED` | 规则执行/渲染/扫描失败 | `PROMPT_RENDER_ERROR` / `INTERNAL_ERROR` / `PATTERN_COMPILE_ERROR` / `PATTERN_TIMEOUT` / `PATTERN_BUDGET_EXCEEDED` |
 | `BUDGET_EXCLUDED` | 解析阶段被预算排除 | `LIMIT_EXCEEDED` / `RULE_COUNT_EXCEEDED` / `TOTAL_TEXT_EXCEEDED` |
 
 每个 included winner 必须有且只有一个记录；执行器发现覆盖缺陷时会显式补 `FAILED` / `INTERNAL_ERROR`，结果构建器对仍然缺失的记录直接报错，不会伪造 `CHECKED`。
@@ -414,6 +420,12 @@ Check: ...
 - 路径/行号必须指向当前 PR 的真实 head-side 文件；无 context 时保留历史行为（不因取不到 context 而拒绝）；
 - 相同 `(file_path, start_line, end_line, rule_id)` 的重复 Finding 只保留第一条。
 
+`PATTERN` 在上述规则之上再加两道闸门：
+
+- 只有 `executed_keys` 中真实执行过的规则才允许接收 CUSTOM Finding；included 但未执行的规则被拒绝，不会降级成 AI；
+- Finding 行号范围必须与**实际提交给模型**的候选行重叠；候选来自其他规则、其他文件或未提交的截断尾段都不能确认；重叠后 category / severity / version 仍由快照覆盖；
+- 模型没有确认候选时，扫描候选本身不会变成 Finding；模型可以拒绝全部候选。
+
 ### 10.6 结果状态
 
 | 任务级状态 | 条件 | review 状态 |
@@ -424,6 +436,64 @@ Check: ...
 | `NOT_APPLICABLE` | 创建时关闭且无快照 | `COMPLETED`，不产生 `rule_execution` |
 
 预算排除是解析事实，不是执行失败；它产生 `BUDGET_EXCLUDED` 记录，但不会被伪造成 `FAILED`。
+
+### 10.7 PATTERN 执行（已实现，默认关闭）
+
+PATTERN 不是“正则直接产生 Finding”。它是**候选 + LLM 确认**：
+
+```text
+evaluate_rules_gate（允许 PATTERN，并校验方言）
+    ↓
+Pattern Scanner（regex + 单行 timeout，仅扫描 changed head-side 行）
+    ↓
+候选 (rule_key, rule_version, file_path, line)
+    ↓
+<pattern_candidates> 独立数据块
+    ↓
+LLM 结合代码上下文确认
+    ↓
+attribute_findings（executed_keys + 候选行重叠）
+    ↓
+CUSTOM Finding（category/severity/version 由快照覆盖）
+```
+
+候选块约束：
+
+- 与 `<project_rules>` 完全分离，不使用同一数据块；
+- 每条规则只含批准元数据：`rule_key` / `rule_version` / `category` / `severity` / `title` / `instruction` / `candidate_count` / `truncated`；候选只含 `file_path` / `line`（路径经 JSON 转义）；
+- **不含规则 `description`、Regex 原文、文件源码或匹配文本**；
+- 按 `(rule_key, rule_version, file_path, line)` 排序并去重；
+- 块总字符默认最多 8000；超出时从尾部截断，并在块内明确披露“丢弃了多少候选”；
+- 只有实际进入 Prompt 的候选才有资格确认 Finding；被块预算截掉的尾段即使 LLM 猜中行号也不能确认；
+- 没有任何候选时不生成空块，PROMPT 消息与 Phase 12 完全一致（字节级测试）。
+
+执行状态/原因：
+
+| 状态 | 原因 | 是否导致 PARTIAL |
+|---|---|---|
+| `CHECKED` | 无（至少一个候选已提交给 LLM；或混合任务中 PROMPT 已提交） | 否 |
+| `SKIPPED` | `NO_MATCH`（扫描完成、零候选） | 否 |
+| `SKIPPED` | `CONTENT_UNAVAILABLE`（匹配文件均无可用内容） | 否 |
+| `SKIPPED` | `DISABLED`（PATTERN 开关关闭） | 否 |
+| `SKIPPED` | `LANGUAGE_MISMATCH` / `PATH_MISMATCH` | 否 |
+| `FAILED` | `PATTERN_COMPILE_ERROR` | 是 |
+| `FAILED` | `PATTERN_TIMEOUT` | 是 |
+| `FAILED` | `PATTERN_BUDGET_EXCEEDED` | 是 |
+
+预算与限制：
+
+| 预算 | 默认值 | 行为 |
+|---|---:|---|
+| pattern 长度 | 200 字符 | 超长写入/gate 拒绝 |
+| 单行匹配超时 | 50 ms | 超时 `FAILED/PATTERN_TIMEOUT`；若剩余任务预算不足则 `PATTERN_BUDGET_EXCEEDED` |
+| 任务扫描预算 | 2 s | 预算耗尽的当前及后续规则 `FAILED/PATTERN_BUDGET_EXCEEDED` |
+| 每规则候选 | 20 | 软截断；被截断的候选仍计入“发现数”，但只有前 20 个提交 |
+| 每任务候选 | 50 | 超出时后续规则零提交 → `FAILED/PATTERN_BUDGET_EXCEEDED` |
+| changed lines | 5000 | 超限时所有适用规则在扫描前失败 |
+| 候选块字符 | 8000 | 尾截断并披露，不把截断伪装成“无候选” |
+| 进程并发 | 2 | 同一进程内跨事件循环共享信号量；取消/异常必须释放许可 |
+
+开关关闭时：不扫描、不编译 Regex、不生成候选块；PATTERN 记录为 `SKIPPED/DISABLED`。历史 PATTERN 快照仍可读取，不会因为运维开关把整份快照判为 `UNAVAILABLE`。
 
 ---
 
@@ -473,7 +543,7 @@ Java `RuleExecutionService` 重校验：
 
 Java `RuleFindingValidator` 再校验 Finding 归属：
 
-- `CUSTOM`：`rule_id` 必须匹配 key 格式；`rule_version` 必须为正且等于快照 item；`severity` 必须等于快照值；
+- `CUSTOM`：`rule_id` 必须匹配 key 格式；`rule_version` 必须为正且等于快照 item；`severity` 必须等于快照值；`PATTERN` 的 `category` 必须等于快照值（`PROMPT` 保持 Phase 12 语义，不追溯）；
 - `AI` / `STATIC`：不得携带 `rule_version`；`rule_id` 不得占用快照 items 或 excluded 的任意 key；
 - 空/`null` source：不得携带 `rule_version`；`rule_id` 不得占用任何快照 key；历史 Finding 不强制补 source；
 - 任何不匹配都返回 422，整次结果被拒绝。
@@ -499,23 +569,27 @@ Java `RuleFindingValidator` 再校验 Finding 归属：
 ### 12.1 Prompt 注入
 
 - 规则文本永远不进入 system message；
-- 规则块使用固定 `<project_rules>` 边界和固定 guard；
-- 写入时拒绝边界文本、代码围栏、控制字符、双向/零宽/BOM；
+- 规则块使用固定 `<project_rules>` 边界和固定 guard；候选块使用独立的 `<pattern_candidates>` 边界和固定 guard；
+- 写入时拒绝边界文本、代码围栏、控制字符、双向/零宽/BOM；`PATTERN` 还拒绝 `</pattern_candidates>` 等边界文本；
 - 渲染前再次校验，防止非写入路径构造的恶意快照；
-- 恶意 PR 注释不能闭合规则块，也不能改写 system schema；
-- 规则块追加在 static evidence 之后，模型仍受既有输出 schema / 文件列表 / 行号约束。
+- 候选块只含批准规则元数据与路径/行号，不含 description、源码、规则 Regex 或匹配文本；
+- 恶意 PR 注释不能闭合规则块或候选块，也不能改写 system schema；
+- 规则块/候选块追加在 static evidence 之后，模型仍受既有输出 schema / 文件列表 / 行号约束。
 
 ### 12.2 不执行不可信代码
 
 - `PROMPT` 规则只是文本，不是代码；
-- 不执行 PR 代码、不运行 Regex、不启动沙箱；
-- `PATTERN` 载荷在 gate 阶段直接判为 `UNAVAILABLE`，不会执行。
+- `PATTERN` 只做经过方言校验的 Regex `search`，不执行 PR 代码、不 `eval`、不启动沙箱；
+- 扫描只读取已构建的 `CodeContext` 的 changed head-side 行，不访问文件系统或网络；
+- `regex` 精确 pin 为 `2026.5.9`，单行匹配强制 timeout；方言拒绝嵌套量词等高风险结构；
+- 开关关闭时不编译、不扫描；历史 `PATTERN` 快照仍可安全读取。
 
 ### 12.3 归属与伪造防护
 
-- 模型不能决定 `rule_source` / `rule_version` / `severity`；
+- 模型不能决定 `rule_source` / `rule_version` / `severity` / `category`；
 - Python 侧先按快照覆盖，Java 侧再按快照重校验；
-- 伪造 CUSTOM 来源、错误版本、错误严重度、占用 excluded key 都会被拒绝或降级；
+- 伪造 CUSTOM 来源、错误版本、错误严重度、错误 category、占用 excluded key 都会被拒绝或降级；
+- `PATTERN` 还要求规则在 `executed_keys` 中且 Finding 与已提交候选行重叠；未执行规则、跨规则候选、候选外行号都会被拒绝；
 - 预算排除不会被伪造成执行失败，也不会被伪造成成功。
 
 ### 12.4 鉴权
@@ -528,18 +602,21 @@ Java `RuleFindingValidator` 再校验 Finding 归属：
 
 ### 12.5 日志与密钥
 
-- 不记录规则全文、Prompt 全文、GitHub Secret、私钥或内部令牌；
+- 不记录规则全文、Prompt 全文、`PATTERN` Regex 原文、文件源码、匹配文本、GitHub Secret、私钥或内部令牌；
 - 只记录 task / rule key / status / 计数 / hash 等可审计信息；
 - 规则文本不进入 review report，只记录计数与状态。
 
-### 12.6 Phase 12.6 安全审计结论
+### 12.6 安全审计结论（Phase 12.6 / 13.0-E）
 
 基于代码与测试复核，未发现新的阻断项：
 
-- prompt injection 6 项测试通过；
+- prompt injection 与候选块注入测试通过；
 - 规则文本永不作为代码执行；
-- 伪造来源/版本/严重度会被覆盖；
+- `PATTERN` 的方言、长度、超时、任务预算、候选上限和进程并发上限均有测试；
+- 伪造来源/版本/严重度/category 会被覆盖；
 - AI / STATIC / null 来源占用快照 key 会被 Java 拒绝；
+- `PATTERN` 未执行规则、跨规则候选、候选外行号、截断尾段确认都会被拒绝；
+- 日志不包含 Regex 原文、源码或匹配文本（含 `caplog` 断言）；
 - 规则 API 鉴权失败先 401、功能关闭再 503。
 
 ---
@@ -583,6 +660,7 @@ Java `RuleFindingValidator` 再校验 Finding 归属：
 | 配置 | 默认值 | 说明 |
 |---|---|---|
 | `review.rules.enabled` | `false` | 功能总开关；只影响新任务 |
+| `review.rules.pattern.enabled` | `false` | PATTERN 子开关；关闭时新任务解析把 PATTERN 记为 `INVALID_RULE`，历史快照仍可读 |
 | `review.rules.internal-token` | 空 | 规则管理 API 令牌；空则全部 401 |
 | `review.rules.max-rules` | `50` | 单快照最多包含规则数 |
 | `review.rules.max-instruction-chars` | `500` | instruction 上限 |
@@ -597,6 +675,7 @@ Java `RuleFindingValidator` 再校验 Finding 归属：
 
 ```text
 REVIEW_RULES_ENABLED
+REVIEW_RULES_PATTERN_ENABLED      # 默认 false；PATTERN 子开关
 REVIEW_RULES_INTERNAL_TOKEN
 REVIEW_RULES_MAX_RULES
 REVIEW_RULES_MAX_INSTRUCTION_CHARS
@@ -606,6 +685,19 @@ REVIEW_RULES_MAX_TOTAL_CHARS
 REVIEW_RULES_MAX_PATH_GLOBS
 REVIEW_RULES_MAX_SET_ITEMS
 REVIEW_RULES_RESOLUTION_POLICY_VERSION
+```
+
+Python 侧配置（`agent/app/config/settings.py`，默认全部关闭/固定）：
+
+```text
+RULES_PATTERN_ENABLED=false
+RULES_PATTERN_LINE_TIMEOUT_MS=50
+RULES_PATTERN_TASK_BUDGET_MS=2000
+RULES_PATTERN_MAX_CANDIDATES_PER_RULE=20
+RULES_PATTERN_MAX_CANDIDATES_PER_TASK=50
+RULES_PATTERN_MAX_CHANGED_LINES=5000
+RULES_PATTERN_MAX_CONCURRENCY=2
+RULES_PATTERN_BLOCK_MAX_CHARS=8000
 ```
 
 相关服务令牌：
@@ -665,7 +757,15 @@ JAVA_SERVICE_INTERNAL_TOKEN     Python 调用 Java 时使用；不能为空
 | Python 定向契约 | 174 passed | gate / builder / attribution / vectors / models / canonical |
 | Java B/C 契约 | 96 tests | 33 + 13 + 6 + 34 + 10 |
 | Java D4 冻结/迁移 | 37 tests | 18 + 19 |
-| 共享向量 | 34 类 | `test-vectors/rule-execution-vectors.json`，双端同源 |
+| 共享向量 | 48 类 | `test-vectors/rule-execution-vectors.json`，双端同源（含 13 个 PATTERN 状态/原因案例） |
+| PATTERN 方言向量 | 88 类 | `test-vectors/pattern-dialect-vectors.json`，Java/Python 同一契约 |
+| 仓库路径向量 | 59 类 | `test-vectors/repo-path-vectors.json`，Java/Python 同一契约 |
+| PATTERN 跨端 fixture | 1 组 | `test-vectors/pattern-cross-end-vectors.json`，真实 Python 链生成、Java 真实链路消费 |
+| Phase 13.0-J Python 全量 | 3636 passed / 8 skipped | 2026-12-18 全新复跑 |
+| Phase 13.0-J Java 全量 | 804 tests / 0 failures / 0 errors / 0 skipped | 2026-12-18 全新复跑 |
+| Phase 13.0-J PATTERN 定向（Python） | 506 passed | PATTERN + 执行/ReviewService/跨端/评测/安全/共享向量套件 |
+| Phase 13.0-J PATTERN 定向（Java） | 142 tests / 0 failures / 0 errors / 0 skipped | 9 个测试类 |
+| PATTERN 安全测试 | 2 passed | `test_pattern_security.py`：ReDoS 超时、日志不含 pattern/源码/匹配文本 |
 
 ### 15.2 E2E（Phase 12.6-C）
 
@@ -683,6 +783,8 @@ JAVA_SERVICE_INTERNAL_TOKEN     Python 调用 Java 时使用；不能为空
 10. 重复 Finding 去重且只计数一次；
 11. 篡改 hash → `UNAVAILABLE`；
 12. 最终 payload 符合执行契约。
+
+Phase 13.0 的 PATTERN E2E 在 `agent/tests/e2e/test_pattern_rules_flow.py`，使用 Fake Java Client + Fake LLM，覆盖：开关关闭不扫描、正常命中、无候选、混合 PROMPT+PATTERN、模型拒绝候选、候选外行号拒绝、未执行规则拒绝、真实扫描预算失败、候选截断、块预算丢弃、扫描异常、无候选时 Prompt 字节级不变、候选块不含源码/Regex。跨端契约另见 `agent/tests/e2e/test_pattern_cross_end_fixture.py` 与 Java `PatternCrossEndContractTest`。
 
 ### 15.3 评测（Phase 12.6-D）
 
@@ -714,6 +816,26 @@ RESULT: PASS
 
 评测使用固定内存 fake LLM，不访问网络，不调用真实 DeepSeek；它验证的是完整规则链路，不是模型在线效果。
 
+PATTERN 语料：`test-cases/custom-rules-pattern/`，10 例（Java 8 / Python 2；5 正 / 5 负），与 Phase 12 的 38 例语料分开，避免改动已发布期望。
+
+```text
+cases: 10 (positive=5, negative=5)
+expected findings: 6; predicted findings: 5
+TP=5 FP=0 FN=1
+
+Precision               1.0000  >= 0.80  PASS
+Recall                  0.8333  >= 0.70  PASS
+False Positive Rate     0.0000  <= 0.20  PASS
+Line Localization       1.0000  >= 0.80  PASS
+Rule Match              1.0000  >= 0.80  PASS
+Duplicate Rate          0.0000  <= 0.00  PASS
+F1                      0.9091  (informational)
+PATTERN cases=10, candidates submitted=6, confirmed=4,
+candidate confirmation=0.6667
+```
+
+`candidates submitted` 解析的是真正渲染进 Fake LLM Prompt 的 `<pattern_candidates>` 块，不是扫描器计数器；4/6 是因为两例故意让模型拒绝候选/给错归属，候选本身没有变成 Finding。该指标衡量“候选被确认的比例”，不是召回率，也不设通过阈值。
+
 ### 15.4 注入防护
 
 `agent/tests/test_rule_prompt_injection.py` 6 项测试覆盖：
@@ -731,7 +853,11 @@ RESULT: PASS
 
 | 限制 | 状态 | 后续 |
 |---|---|---|
-| 只支持 `PROMPT` | 已确认 | `PATTERN` / Regex 留待 Phase 13.0 |
+| PATTERN 生产默认关闭 | ✅ 已实现，默认 false | Python 执行层关闭时不扫描、不编译 Regex；Java 新任务解析关闭时排除 PATTERN，历史快照仍按快照校验读取；开关状态见 §17.4 |
+| PATTERN 真实模型质量未实测 | 未测量 | 评测使用确定性 Fake LLM；Precision/Recall/F1 仅代表链路与期望匹配，不代表 DeepSeek 在线效果 |
+| Python `regex` 与 Java Unicode 字符类语义差异 | 已知限制（P3-2） | `\d`/`\w`/`\s` 在 Python 默认 Unicode、Java 默认 ASCII；共享向量覆盖常见场景，逐字符全量一致性仍需后续验证 |
+| PATTERN 进程许可等待不计入 2s 任务预算 | 已知限制（P3-3） | 许可等待发生在扫描计时之前；极端并发下实际等待可能超过任务预算，当前只限制扫描阶段 |
+| 可移植 Regex 子集较保守 | 已确认 | 拒绝环视/回溯引用/命名组/内联标志/原子组/占有量词/条件/递归/Unicode 属性/嵌套量词 |
 | 规则管理 / 查看页面 | OUT_OF_SCOPE | 后续按实际需求设计 |
 | 无用户级 RBAC | 已确认 | 服务级内部令牌；Dashboard 阶段再评估 |
 | 无 CI | 已确认 | 后续引入 CI，固定 Docker endpoint |
@@ -739,10 +865,194 @@ RESULT: PASS
 | 规则管理 API 不提供归档规则集 | 已确认 | `ARCHIVED` 仅为实体枚举 |
 | `references` 不进入 Prompt | 已确认 | Phase 12.5 的批准决策 |
 | 解析只支持 GLOBAL / PROJECT | 已确认 | `TEAM` 为保留枚举，不可写 |
-| Phase 12 尚未合并 `main` | 进行中 | 12.7 分支 / PR / 合并收尾 |
+| Phase 12 合并状态 | ✅ 已合并 `main`（PR #10，2026-12-10） | 历史证据见 `Phase12_INDEX.md` |
 
 更完整的阶段证据与文件索引见：
 
 - `docs/reports/Phase12_INDEX.md`
 - `docs/reports/Phase12_1_B_Custom_Rules_Architecture_Design.md`（REV 3.2，当前契约）
 - `docs/DEVELOPMENT_STATUS.md`
+
+---
+
+## 17. Phase 13.0 PATTERN 使用说明（已实现）
+
+> **状态：IMPLEMENTED / DEFAULT OFF**
+> 本节说明已实现的 PATTERN 行为、Regex 限制、预算与候选确认规则。
+> 生产默认关闭；只有同时打开 Java `review.rules.pattern.enabled` 与 Python `RULES_PATTERN_ENABLED`，新任务才会扫描。
+> 完整设计基线见 `docs/reports/Phase13_0_A_Design.md`（D1–D14 FROZEN）。
+
+### 17.1 一句话模型
+
+PATTERN 规则先用确定性 Regex 扫描出**候选**，候选不是 Finding；只有 LLM 结合代码上下文确认，并且 Finding 与**实际提交的候选行**重叠时，才允许成为 CUSTOM Finding。
+
+### 17.2 数据流
+
+```text
+Java 解析 PATTERN（开关打开才准入）
+    ↓
+冻结快照（pattern 字段，schema_version=1）
+    ↓
+Python gate 校验结构/方言
+    ↓
+Pattern Scanner（regex + timeout）
+    ↓
+候选（rule_key/version/file/line）
+    ↓
+<pattern_candidates> 独立数据块
+    ↓
+LLM 确认
+    ↓
+executed_keys + 候选行重叠
+    ↓
+CUSTOM Finding（category/severity/version 由快照覆盖）
+    ↓
+Java 重校验
+```
+
+### 17.2.1 创建与启用示例
+
+```http
+POST /api/rules
+X-Internal-Token: <review.rules.internal-token>
+Content-Type: application/json
+
+{
+  "rule_key": "PROJ-SEC-PARAM-001",
+  "category": "SECURITY",
+  "severity": "HIGH",
+  "languages": ["JAVA"],
+  "path_globs": ["src/main/**/*.java"],
+  "detection_type": "PATTERN",
+  "title": "Raw request parameter read",
+  "description": "Flag raw request parameter reads.",
+  "instruction": "Check whether the value is validated before use.",
+  "pattern": "getParameter"
+}
+```
+
+启用顺序：
+
+```text
+1. Java: REVIEW_RULES_PATTERN_ENABLED=true（或 review.rules.pattern.enabled）
+2. Python: RULES_PATTERN_ENABLED=true
+3. 创建新的 PATTERN 规则 / 规则集绑定
+4. 之后创建的新任务才会解析并扫描 PATTERN
+```
+
+已有任务使用已冻结快照；运行中打开/关闭开关不会改写历史快照。关闭 Python 开关时，历史 PATTERN 快照仍可读取，但记录为 `SKIPPED/DISABLED`，不扫描、不编译 Regex。
+
+### 17.2.2 PATTERN 与 PROMPT 的差异
+
+| 维度 | `PROMPT` | `PATTERN` |
+|---|---|---|
+| 检查方式 | 规则文本交给 LLM 判断 | Regex 先扫描 changed head-side 行，LLM 只确认候选 |
+| Prompt 数据块 | `<project_rules>` | `<project_rules>` + 独立 `<pattern_candidates>` |
+| 是否预筛行号 | 否 | 是；候选行号进入候选块 |
+| Finding 条件 | 规则 key 命中且语义成立 | 规则已执行 + Finding 与已提交候选行重叠 |
+| 候选是否等于 Finding | 不适用 | **否**；模型拒绝或候选外都不产生 Finding |
+| 确定性 | LLM 语义 | 候选确定；最终 Finding 仍需 LLM 确认 |
+| 默认开关 | 跟随 `review.rules.enabled` | 还需 pattern 子开关，默认 `false` |
+
+### 17.3 状态与原因码
+
+| 状态 | 原因码 | 触发 | PARTIAL |
+|---|---|---|---|
+| `CHECKED` | 无 | 至少一个候选已提交给 LLM | 否 |
+| `SKIPPED` | `NO_MATCH` | 扫描完成、零候选 | 否 |
+| `SKIPPED` | `CONTENT_UNAVAILABLE` | 匹配文件均无可用内容 | 否 |
+| `SKIPPED` | `DISABLED` | PATTERN 开关关闭 | 否 |
+| `FAILED` | `PATTERN_COMPILE_ERROR` | `regex.compile` 失败 | 是 |
+| `FAILED` | `PATTERN_TIMEOUT` | 单行匹配超时 | 是 |
+| `FAILED` | `PATTERN_BUDGET_EXCEEDED` | 任务预算/5000 行/零候选提交 | 是 |
+
+`SKIPPED` 永不单独导致 `PARTIAL`；`FAILED` 与 `BUDGET_EXCLUDED` 才导致 `PARTIAL`。这与 Phase 12 一致，不新增执行状态。
+
+### 17.4 开关
+
+| 开关 | 默认 | 行为 |
+|---|---|---|
+| `review.rules.enabled` / `REVIEW_RULES_ENABLED` | `false` | 总开关；沿用 Phase 12 |
+| `review.rules.pattern.enabled` / `REVIEW_RULES_PATTERN_ENABLED` | `false` | 关闭时新任务解析 PATTERN 为 `INVALID_RULE`；历史快照在 Python 侧 `SKIPPED/DISABLED` |
+| `RULES_PATTERN_ENABLED`（Python） | `false` | 关闭时不扫描、不编译 Regex、不生成候选块；PATTERN 记录 `SKIPPED/DISABLED` |
+
+开关关闭不等于快照 `UNAVAILABLE`；不得因为运维开关把整份快照判坏。
+
+### 17.5 预算
+
+| 预算 | 值 |
+|---|---:|
+| pattern 长度 | 200 字符 |
+| 单行匹配超时 | 50ms |
+| 任务扫描预算 | 2s |
+| 每规则候选 | 20 |
+| 每任务候选 | 50 |
+| changed lines | 5000 |
+| 候选块字符 | 8000 |
+| 进程并发 | 2 |
+
+候选上限是确定性截断；硬预算/超时/编译失败才是规则失败并导致 `PARTIAL`。同一规则被截断时，被截掉的候选不会进入 Prompt，也不会获得确认资格。
+
+### 17.5.1 可移植 Regex 方言
+
+允许：
+
+- 普通字符、`.`、字符类 `[...]`（含范围，不含交集/并集运算）；
+- 锚点 `^` / `$`；
+- 量词 `*` / `+` / `?` / `{m}` / `{m,}` / `{m,n}`，上界 1000；可加非贪婪 `?`；
+- 捕获组 `(...)` 与非捕获组 `(?:...)`；
+- 分支 `|`；
+- 双方含义一致的转义：`\d \D \w \W \s \S \b \B \n \r \t` 以及转义标点。
+
+拒绝（两端同一判定，见 88 例方言向量）：
+
+- 环视 `(?=)` / `(?!)` / `(?<=)` / `(?<!)`；
+- 回溯引用、命名组、命名引用；
+- 内联标志 `(?i)` 等、注释组 `(?#)`、条件、递归；
+- 原子组 `(?>...)`、占有量词 `*+` / `++` / `?+`；
+- Unicode 属性 `\p{...}`、POSIX 字符类、字符类集合运算；
+- 嵌套量词（含“被量词修饰的组内部还有量词或分支”），用于阻断经典 ReDoS；
+- 换行、控制字符、格式字符；零宽匹配（对空串也能匹配）的 pattern。
+
+### 17.6 实施批次
+
+| 批次 | 范围 | 状态 |
+|---|---|---|
+| 13.0-A | 设计冻结与文档 | ✅ 已完成 |
+| 13.0-B | Java 准入、快照、结果原因码、方言 | ✅ 已完成 |
+| 13.0-C | Python gate、扫描器、原因码、`regex` 依赖 | ✅ 已完成 |
+| 13.0-D | 生产接入、候选块、归属、Java category 复核 | ✅ 已完成 |
+| 13.0-E | 共享向量、评测、安全、文档、受控 canary | ✅ 已完成 |
+| 13.0-F–J | 最终独立复核与硬化（P2-1/P2-2/P3-1；关闭不编译） | ✅ 已完成 |
+
+验证入口：`test-vectors/pattern-dialect-vectors.json`（88 例）、`test-vectors/repo-path-vectors.json`（59 例）、`test-vectors/rule-execution-vectors.json`（48 例，含 13 个 PATTERN 案例）、`test-vectors/pattern-cross-end-vectors.json`、`test-cases/custom-rules-pattern/`（10 例）、`agent/tests/test_pattern_*.py`、Java `RulePatternValidatorTest` / `RulePathValidatorTest` / `PatternCrossEndContractTest`。
+
+阶段状态：已提交 PR #11（`feature/phase13-0-pattern-rules` → `main`），待合并；生产双端开关保持 `false`。
+
+### 17.7 安全边界
+
+- 不执行 PR 代码；只读取已构建的 `CodeContext` 的 changed head-side 行。
+- 仓库路径与 `path_globs` 使用 Java/Python 共享的 POSIX 相对路径规则；反斜杠、绝对路径、盘符、空/`.`/`..` 段、首尾 Unicode 空格与 Cc/Cf/Cs/Zl/Zp 字符均拒绝。
+- 内容截断 fail-closed：`FileContent.content_truncated` / `FileContext.content_truncated` 任一为真时，该文件不进入 PATTERN 扫描。
+- PROMPT 规则文本拒绝 `<pattern_candidates>` / `</pattern_candidates>` 边界，避免跨数据块注入。
+- Python 开关关闭时 gate 只做结构校验、不调用 `regex.compile`；扫描器完全跳过，历史 PATTERN 记录为 `SKIPPED/DISABLED`。
+- 不把 Regex 原文、文件源码、匹配片段放进 Prompt 或日志；候选块只含批准规则元数据（category/severity/title/instruction）与路径/行号，不含 description、pattern 或源码。
+- 只允许可移植 Regex 子集；拒绝环视、回溯引用、命名组、内联标志、原子组、占有量词、条件、递归、Unicode 属性、嵌套量词等。
+- 候选块使用 JSON 转义 + 路径校验，防止 `</pattern_candidates>` 注入。
+- `regex` 精确 pin（`2026.5.9`），单行匹配强制 timeout，不降级到无超时的 `re`；超时是 FAILED，不是 NO_MATCH。
+- 归属要求 `executed_keys` + 已提交候选行重叠；错误来源/版本/严重度/category 由双端快照重校验。
+- 进程并发上限为 2；异常/取消都必须释放许可。
+
+### 17.8 已解决决策与未测量项
+
+| 项 | 结论 |
+|---|---|
+| 候选块是否包含 `instruction` | 包含；同时包含 category/severity/title，且不包含 description、pattern、源码或匹配文本 |
+| `CONTENT_UNAVAILABLE` 是否 PARTIAL | 否，保持 `SKIPPED` |
+| 候选软截断是否失败 | 仅“所有候选都被丢弃”时失败；普通截断披露但不单独导致 PARTIAL |
+| 是否使用专用线程池 | 使用 `asyncio.to_thread` + 进程级并发 2；未引入专用线程池 |
+| 开关关闭时 gate 是否编译 Regex | **不编译**；只做结构/边界校验，编译留给开关打开后的扫描器 |
+| 仓库路径 Unicode 规则 | 使用显式 Unicode general category；与 Java `RulePathValidator` 共享 59 例向量 |
+| 真实 DeepSeek 的 PATTERN 效果 | **未测量**；现有评测全部使用确定性 Fake LLM，不能据此声称线上模型精度 |
+| 真实 GitHub PR canary | **未执行**；13.0-E 只做受控本地 canary，未连接真实 GitHub / MySQL / Redis |
+| PR / 合并状态 | PR #11 待合并；合并事实待合并后回填 |

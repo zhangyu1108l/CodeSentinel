@@ -47,6 +47,9 @@ from app.prompts.review import build_messages
 from app.rules.attribution import attribute_findings
 from app.rules.executor import RuleExecutionContext, execute_rules
 from app.rules.gate import evaluate_rules_gate
+from app.rules.models import RuleDetectionType
+from app.rules.pattern import PatternScanLimits, scan_pattern_candidates_async
+from app.rules.pattern_renderer import MAX_PATTERN_BLOCK_CHARS
 from app.rules.result_builder import build_from_execution_context
 from app.schemas.code_context import CodeContext, ContextBudget
 from app.schemas.pr_context import PrContext
@@ -92,6 +95,12 @@ class ReviewService:
     same shared budget and the report gains a "static_analysis" entry;
     the stage is fully degradable and never turns a tool failure into a
     successful empty scan.
+
+    Phase 13.0-D adds the PATTERN sub-switch. It defaults to
+    settings.RULES_PATTERN_ENABLED (false in production) and the scan limits
+    default to the configured budgets once, at construction time, so one
+    review service instance cannot observe half-updated settings. When the
+    switch is off, no scanner call and no regex work happens.
     """
 
     def __init__(
@@ -103,6 +112,9 @@ class ReviewService:
         request_budget_seconds: float = None,
         context_timeout_seconds: float = None,
         static_analysis_service: StaticAnalysisService = None,
+        pattern_enabled: bool = None,
+        pattern_scan_limits: PatternScanLimits = None,
+        pattern_block_max_chars: int = None,
     ):
         self.llm_service = llm_service or LLMService()
         self.pr_context_client = pr_context_client
@@ -125,6 +137,23 @@ class ReviewService:
             "context_timeout_seconds",
         )
         self.static_analysis_service = static_analysis_service
+        self.pattern_enabled = (
+            settings.RULES_PATTERN_ENABLED
+            if pattern_enabled is None
+            else bool(pattern_enabled)
+        )
+        self.pattern_scan_limits = (
+            pattern_scan_limits
+            if pattern_scan_limits is not None
+            else _pattern_limits_from_settings()
+        )
+        self._pattern_block_max_chars = (
+            settings.RULES_PATTERN_BLOCK_MAX_CHARS
+            if pattern_block_max_chars is None
+            else _positive_int(
+                pattern_block_max_chars, "pattern_block_max_chars"
+            )
+        )
 
     async def review(
         self,
@@ -152,8 +181,62 @@ class ReviewService:
             pr_context.rules if pr_context is not None else None,
             task_id=request.task_id,
             repository=request.repository,
+            compile_patterns=self.pattern_enabled,
         )
-        rule_context = execute_rules(gate, context)
+        # Phase 13.0-D: scan only after the gate accepted the frozen
+        # snapshot. The switch is checked first, so disabled production
+        # never calls the scanner or compiles a regex.
+        pattern_scan = None
+        if (
+            self.pattern_enabled
+            and context is not None
+            and not gate.is_not_applicable
+            and not gate.is_unavailable
+            and any(
+                item.detection_type is RuleDetectionType.PATTERN
+                for item in gate.executable_items
+            )
+        ):
+            try:
+                pattern_scan = await scan_pattern_candidates_async(
+                    gate, context, self.pattern_scan_limits
+                )
+            except Exception as error:  # noqa: BLE001 - surfaced as PARTIAL
+                # A scanner defect must remain visible: execute_rules marks
+                # every applicable PATTERN rule FAILED/INTERNAL_ERROR when
+                # the switch is on but no scan result exists.
+                logger.warning(
+                    "PATTERN scan failed for task %d; rule execution will "
+                    "report the failure (reason=%s)",
+                    request.task_id,
+                    type(error).__name__,
+                )
+                logger.debug(
+                    "PATTERN scan failure detail for task %d",
+                    request.task_id,
+                    exc_info=True,
+                )
+                pattern_scan = None
+
+        rule_context = execute_rules(
+            gate,
+            context,
+            pattern_scan=pattern_scan,
+            pattern_enabled=self.pattern_enabled,
+            pattern_block_max_chars=self._pattern_block_max_chars,
+        )
+        if rule_context.rendered_pattern_candidates:
+            logger.info(
+                "PATTERN prompt for task %d: rules=%d, candidates=%d, "
+                "chars=%d",
+                request.task_id,
+                len(rule_context.pattern_candidates),
+                sum(
+                    len(candidates)
+                    for candidates in rule_context.pattern_candidates.values()
+                ),
+                len(rule_context.rendered_pattern_candidates),
+            )
 
         static_findings: list[StaticAnalysisFinding] = []
         static_report: dict | None = None
@@ -168,6 +251,9 @@ class ReviewService:
             context_report=context_report,
             static_findings=static_findings,
             rules_block=rule_context.rendered_rules,
+            pattern_candidates_block=(
+                rule_context.rendered_pattern_candidates
+            ),
         )
         logger.debug(
             "Review prompt built for task %d: messages=%d, chars=%d",
@@ -202,10 +288,17 @@ class ReviewService:
                 ) from error
             raise
 
-        # Phase 12.5-C: the model is untrusted. Source, version and severity
-        # are derived from the frozen snapshot; the finding list is filtered
-        # by the snapshot guard before any count or payload is built.
-        attribution = attribute_findings(findings, gate, context)
+        # Phase 12.5-C / 13.0-D: the model is untrusted. Source, version,
+        # severity and (for PATTERN) category are derived from the frozen
+        # snapshot; only actually executed rules and submitted candidates
+        # may receive CUSTOM findings.
+        attribution = attribute_findings(
+            findings,
+            gate,
+            context,
+            executed_keys=rule_context.checked_keys,
+            pattern_candidates=rule_context.pattern_candidates,
+        )
         findings = [
             decision.finding
             for decision in attribution.accepted
@@ -536,3 +629,34 @@ def _positive_seconds(value: float, name: str) -> float:
     ):
         raise ValueError(f"{name} must be a positive finite number")
     return float(value)
+
+
+def _positive_int(value: int, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"{name} must be a positive integer")
+    return value
+
+
+def _pattern_limits_from_settings() -> PatternScanLimits:
+    """Convert the millisecond settings into the scanner's second-based API.
+
+    Reading happens once per ReviewService so every review handled by one
+    instance sees the same frozen limits, even if the process environment
+    changes later.
+    """
+    return PatternScanLimits(
+        line_timeout_seconds=(
+            settings.RULES_PATTERN_LINE_TIMEOUT_MS / 1000.0
+        ),
+        task_budget_seconds=(
+            settings.RULES_PATTERN_TASK_BUDGET_MS / 1000.0
+        ),
+        max_candidates_per_rule=(
+            settings.RULES_PATTERN_MAX_CANDIDATES_PER_RULE
+        ),
+        max_candidates_per_task=(
+            settings.RULES_PATTERN_MAX_CANDIDATES_PER_TASK
+        ),
+        max_changed_lines=settings.RULES_PATTERN_MAX_CHANGED_LINES,
+        max_concurrency=settings.RULES_PATTERN_MAX_CONCURRENCY,
+    )

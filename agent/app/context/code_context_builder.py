@@ -61,6 +61,7 @@ class CodeContextBuilder:
             revision=pr_context.commitSha,
             content=pr_file.content,
             error=pr_file.content_reason,
+            content_truncated=pr_file.content_truncated,
         )
 
         file_context = build_file_context(file_diff, content)
